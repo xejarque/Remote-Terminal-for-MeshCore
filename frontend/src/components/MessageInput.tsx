@@ -72,6 +72,27 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
   const [mentionCoords, setMentionCoords] = useState<{ top: number; left: number } | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
 
+  /** Recompute the mention popup position from the caret. Used on scroll too. */
+  const recomputeMentionCoords = useCallback(() => {
+    const input = textareaRef.current;
+    if (input === null || mentionCaretPos === -1) return;
+    const coords = getCaretCoordinates(input, mentionCaretPos);
+    setMentionCoords({
+      top: coords.top - input.scrollTop,
+      left: coords.left - input.scrollLeft,
+    });
+  }, [mentionCaretPos]);
+
+  // Recompute popup coordinates whenever the caret position changes (typing,
+  // arrow-key navigation) and keep it positioned correctly on scroll.
+  useEffect(() => {
+    if (mentionQuery === null || mentionCaretPos === -1) {
+      setMentionCoords(null);
+      return;
+    }
+    recomputeMentionCoords();
+  }, [mentionQuery, mentionCaretPos, recomputeMentionCoords]);
+
   /** Resize textarea to fit content, clamped between 1 row and ~6 rows. */
   const autoResize = useCallback(() => {
     const el = textareaRef.current;
@@ -194,12 +215,6 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
         setMentionQuery(query);
         setMentionCaretPos(lastAt);
         setMentionIndex(0);
-        // Calculate coords
-        const coords = getCaretCoordinates(input, lastAt);
-        setMentionCoords({
-          top: coords.top - input.scrollTop,
-          left: coords.left - input.scrollLeft,
-        });
       } else {
         setMentionQuery(null);
       }
@@ -313,6 +328,12 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
           value={text}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
+          onScroll={recomputeMentionCoords}
+          onBlur={() => {
+            // Close the mention popup when focus leaves the textarea.
+            setMentionQuery(null);
+            setMentionCoords(null);
+          }}
           placeholder={placeholder || 'Type a message...'}
           disabled={disabled || sending}
           className={cn(
@@ -345,6 +366,9 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
                         ? 'bg-accent text-accent-foreground'
                         : 'hover:bg-accent/50'
                     )}
+                    // preventDefault keeps the textarea focused so the blur
+                    // handler doesn't close the popup before the click lands.
+                    onMouseDown={(e) => e.preventDefault()}
                     onClick={() => insertMention(item)}
                   >
                     <span className="truncate">{item.displayName}</span>
