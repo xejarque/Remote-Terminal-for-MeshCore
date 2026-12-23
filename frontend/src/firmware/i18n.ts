@@ -137,6 +137,47 @@ const STRINGS = {
   bbsMove: ['Jugar', 'Move'],
   bbsResign: ['Rendirse', 'Resign'],
   bbsConfirmResign: ['¿Rendirte en esta partida?', 'Resign this game?'],
+  backups: ['Copia de seguridad', 'Backup'],
+  backupHelp: [
+    'Exporta los ajustes del nodo, compáralos con un fichero y restaura solo lo que marques. Las regiones y la identidad del nodo se restauran con el flasher de ZephtaCore.',
+    'Export the node settings, compare them with a file and restore only what you tick. Regions and the node identity are restored with the ZephtaCore flasher.',
+  ],
+  backupSecrets: [
+    'Incluir secretos (contraseñas y clave privada)',
+    'Include secrets (passwords and private key)',
+  ],
+  backupSecretsWarning: [
+    'El fichero permitirá suplantar y administrar el nodo. ¿Exportar con secretos?',
+    'The file will let anyone impersonate and administer the node. Export with secrets?',
+  ],
+  backupNoKey: [
+    'El nodo no ha entregado su clave privada: la copia no la incluye.',
+    'The node did not give its private key: the backup does not include it.',
+  ],
+  backupExport: ['Exportar', 'Export'],
+  backupCompare: ['Comparar con un fichero', 'Compare with a file'],
+  backupSame: ['El nodo coincide con el fichero.', 'The node matches the file.'],
+  backupRestore: ['Restaurar lo marcado', 'Restore ticked'],
+  backupConfirmRestore: [
+    'Se cambiarán ajustes del nodo, incluidos los de radio si los has marcado. ¿Restaurar?',
+    'Node settings will change, radio ones included if ticked. Restore?',
+  ],
+  updatesCheck: [
+    'Consultar en GitHub si hay firmware publicado',
+    'Check GitHub for published firmware',
+  ],
+  updatesCurrent: [
+    'Tu nodo tiene la última versión publicada.',
+    'Your node runs the latest published version.',
+  ],
+  updatesPublished: ['Última versión publicada:', 'Latest published version:'],
+  updatesFlasher: ['Abrir el flasher', 'Open the flasher'],
+  instances: ['Otras instancias', 'Other instances'],
+  instancesHelp: [
+    'Un servidor RemoteTerm por radio. Añádelos aquí para saltar entre ellos desde la barra superior. La lista se guarda en este navegador.',
+    'One RemoteTerm server per radio. Add them here to jump between them from the top bar. The list is kept in this browser.',
+  ],
+  instanceName: ['Nombre', 'Name'],
   meshtasticContact: ['Contacto Meshtastic', 'Meshtastic contact'],
   meshtasticChannel: ['Canal Meshtastic', 'Meshtastic channel'],
   meshcoreChannel: ['Canal MeshCore', 'MeshCore channel'],

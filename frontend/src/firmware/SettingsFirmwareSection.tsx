@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from '../components/ui/sonner';
 import type { HealthStatus } from '../types';
 import { firmwareApi, type FirmwareCommand, type SettingValue } from './api';
+import { BackupPanel } from './BackupPanel';
 import { CommandGroups } from './CommandGroups';
+import { InstancesPanel } from './InstanceSwitcher';
+import { UpdateNotice } from './UpdateNotice';
 import { FirmwareConsole } from './FirmwareConsole';
 import { setLang, useLang, type Lang } from './i18n';
 import { MeshtacorePanels } from './MeshtacorePanels';
@@ -12,6 +15,9 @@ import { MtChannelsPanel } from './MtChannelsPanel';
 const READ_BATCH = 40;
 // Managed by the Meshtastic channel panel instead.
 const HIDDEN = new Set(['mt.channel', 'mt.channel.add', 'mt.channel.remove']);
+
+// The user confirms an export or a restore as a whole, so its commands go confirmed.
+const localCli = async (command: string) => (await firmwareApi.cli(command, true)).reply;
 
 export function SettingsFirmwareSection({
   health,
@@ -28,7 +34,8 @@ export function SettingsFirmwareSection({
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const isMeshtacore = health?.radio_firmware?.kind === 'meshtacore';
+  const kind = health?.radio_firmware?.kind;
+  const isMeshtacore = kind === 'meshtacore';
 
   useEffect(() => {
     if (!hasCli) return;
@@ -100,6 +107,12 @@ export function SettingsFirmwareSection({
         </p>
       ) : (
         <>
+          {kind && kind !== 'meshcore' && (
+            <UpdateNotice
+              kind={kind}
+              version={health?.radio_device_info?.firmware_version ?? null}
+            />
+          )}
           {capabilities.includes('mt_channels') && <MtChannelsPanel />}
           <FirmwareConsole commands={commands} extraSuggestions={suggestions} />
           <h4 className="text-sm font-semibold">{t('settings')}</h4>
@@ -118,8 +131,10 @@ export function SettingsFirmwareSection({
               onWrite={write}
             />
           )}
+          {kind === 'zephtacore' && <BackupPanel cli={localCli} />}
         </>
       )}
+      <InstancesPanel />
     </div>
   );
 }

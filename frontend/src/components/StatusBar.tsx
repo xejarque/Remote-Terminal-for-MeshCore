@@ -12,6 +12,7 @@ import type { HealthStatus, RadioConfig } from '../types';
 import { api } from '../api';
 import { toast } from './ui/sonner';
 import { handleKeyboardActivate } from '../utils/a11y';
+import { InstanceSelector } from '../firmware/InstanceSwitcher';
 import { applyTheme, getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import {
   BATTERY_DISPLAY_CHANGE_EVENT,
@@ -208,6 +209,8 @@ export function StatusBar({
         </svg>
         RemoteTerm
       </h1>
+
+      <InstanceSelector />
 
       <div className="flex items-center gap-1.5" role="status" aria-label={statusLabel}>
         <div

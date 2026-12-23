@@ -3,6 +3,7 @@ import { api } from '../api';
 import { Button } from '../components/ui/button';
 import { toast } from '../components/ui/sonner';
 import { firmwareApi, type FirmwareCommand, type SettingValue } from './api';
+import { BackupPanel } from './BackupPanel';
 import { CommandGroups } from './CommandGroups';
 import { useLang } from './i18n';
 
@@ -78,6 +79,7 @@ export function RemoteZephtaCorePanel({ publicKey }: { publicKey: string }) {
           </Button>
         )}
       </div>
+      {commands && <BackupPanel cli={send} />}
       {commands && (
         <CommandGroups
           commands={commands}
