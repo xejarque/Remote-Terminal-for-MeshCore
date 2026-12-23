@@ -19,6 +19,7 @@ import {
   type SettingsSection,
 } from './settings/settingsConstants';
 
+import { SettingsFirmwareSection } from '../firmware/SettingsFirmwareSection';
 import { SettingsRadioSection } from './settings/SettingsRadioSection';
 import { SettingsLocalSection } from './settings/SettingsLocalSection';
 import { SettingsRadioAppSection } from './settings/SettingsRadioAppSection';
@@ -117,6 +118,7 @@ export function SettingsModal(props: SettingsModalProps) {
   const externalDesktopSidebarMode = externalSidebarNav && !isMobileLayout;
   const [expandedSections, setExpandedSections] = useState<Record<SettingsSection, boolean>>({
     radio: false,
+    firmware: false,
     local: false,
     'radio-app': false,
     fanout: false,
@@ -238,6 +240,15 @@ export function SettingsModal(props: SettingsModalProps) {
                 </div>
               </div>
             ))}
+        </section>
+      )}
+
+      {shouldRenderSection('firmware') && (
+        <section className={sectionWrapperClass}>
+          {renderSectionHeader('firmware')}
+          {isSectionVisible('firmware') && (
+            <SettingsFirmwareSection health={health} className={sectionContentClass} />
+          )}
         </section>
       )}
 

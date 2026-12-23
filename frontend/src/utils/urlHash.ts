@@ -15,6 +15,7 @@ interface ParsedHashConversation {
 
 const SETTINGS_SECTIONS: SettingsSection[] = [
   'radio',
+  'firmware',
   'local',
   'radio-app',
   'fanout',
