@@ -10,6 +10,7 @@ import {
   LockOpen,
   Logs,
   Map,
+  Newspaper,
   Search as SearchIcon,
   SquarePen,
   X,
@@ -236,7 +237,7 @@ export function Sidebar({
   };
 
   const isActive = (
-    type: 'contact' | 'channel' | 'raw' | 'map' | 'visualizer' | 'search' | 'trace',
+    type: 'contact' | 'channel' | 'raw' | 'map' | 'visualizer' | 'search' | 'trace' | 'bbs',
     id: string
   ) => activeConversation?.type === type && activeConversation?.id === id;
 
@@ -825,6 +826,13 @@ export function Sidebar({
               id: 'trace',
               name: 'Trace',
             }),
+        }),
+        renderSidebarActionRow({
+          key: 'tool-bbs',
+          active: isActive('bbs', 'bbs'),
+          icon: <Newspaper className="h-4 w-4" />,
+          label: 'BBS',
+          onClick: () => handleSelectConversation({ type: 'bbs', id: 'bbs', name: 'BBS' }),
         }),
         renderSidebarActionRow({
           key: 'tool-search',

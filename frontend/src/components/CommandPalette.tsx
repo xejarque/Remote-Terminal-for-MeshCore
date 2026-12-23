@@ -4,6 +4,7 @@ import {
   Map,
   MessageSquare,
   Network,
+  Newspaper,
   Radio,
   Route,
   Search,
@@ -59,7 +60,7 @@ interface ToolItem extends Searchable {
   id: string;
   name: string;
   icon: React.ComponentType<{ className?: string }>;
-  type: 'raw' | 'map' | 'visualizer' | 'search' | 'trace';
+  type: 'raw' | 'map' | 'visualizer' | 'search' | 'trace' | 'bbs';
 }
 
 interface SettingItem extends Searchable {
@@ -86,6 +87,7 @@ const TOOL_ITEMS: ToolItem[] = [
     searchText: 'message search',
   },
   { id: 'trace', name: 'Route Trace', icon: Route, type: 'trace', searchText: 'route trace' },
+  { id: 'bbs', name: 'BBS', icon: Newspaper, type: 'bbs', searchText: 'bbs boards mail' },
 ];
 
 const SETTING_ITEMS: SettingItem[] = SETTINGS_SECTION_ORDER.map((section) => ({

@@ -37,6 +37,7 @@ export type KnownWsEvent =
   | { type: 'message_acked'; data: MessageAckedPayload }
   | { type: 'error'; data: ToastPayload }
   | { type: 'success'; data: ToastPayload }
+  | { type: 'bbs_line'; data: { public_key: string; line: string } }
   | { type: 'pong'; data?: null };
 
 export interface UnknownWsEvent {
@@ -70,6 +71,7 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'message_acked':
     case 'error':
     case 'success':
+    case 'bbs_line':
       return {
         type: parsed.type,
         data: parsed.data,

@@ -27,6 +27,7 @@ import {
 const RepeaterDashboard = lazy(() =>
   import('./RepeaterDashboard').then((m) => ({ default: m.RepeaterDashboard }))
 );
+const BbsView = lazy(() => import('../firmware/bbs/BbsView').then((m) => ({ default: m.BbsView })));
 const MapView = lazy(() => import('./MapView').then((m) => ({ default: m.MapView })));
 const VisualizerView = lazy(() =>
   import('./VisualizerView').then((m) => ({ default: m.VisualizerView }))
@@ -248,6 +249,14 @@ export function ConversationPane({
 
   if (activeConversation.type === 'search') {
     return null;
+  }
+
+  if (activeConversation.type === 'bbs') {
+    return (
+      <Suspense fallback={<LoadingPane label="Loading BBS..." />}>
+        <BbsView contacts={contacts} />
+      </Suspense>
+    );
   }
 
   if (activeConversation.type === 'trace') {

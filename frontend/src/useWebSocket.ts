@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback } from 'react';
 import type { Channel, HealthStatus, Contact, Message, MessagePath, RawPacket } from './types';
 import { parseWsEvent } from './wsEvents';
+import { publishBbsLine, type BbsLine } from './firmware/bbs/bus';
 
 interface ErrorEvent {
   message: string;
@@ -150,6 +151,9 @@ export function useWebSocket(options: UseWebSocketOptions) {
             break;
           case 'success':
             handlers.onSuccess?.(msg.data as SuccessEvent);
+            break;
+          case 'bbs_line':
+            publishBbsLine(msg.data as BbsLine);
             break;
           case 'pong':
             // Heartbeat response, ignore

@@ -42,6 +42,8 @@ function resolveConversationFromHash(
       return { type: 'search', id: 'search', name: 'Message Search' };
     case 'trace':
       return { type: 'trace', id: 'trace', name: 'Trace' };
+    case 'bbs':
+      return { type: 'bbs', id: 'bbs', name: 'BBS' };
     case 'channel': {
       const channel = resolveChannelFromHashToken(hashConv.name, channels);
       return channel ? { type: 'channel', id: channel.key, name: channel.name } : null;
@@ -143,6 +145,11 @@ export function useConversationRouter({
       hasSetDefaultConversation.current = true;
       return;
     }
+    if (hashConv?.type === 'bbs') {
+      setActiveConversationState({ type: 'bbs', id: 'bbs', name: 'BBS' });
+      hasSetDefaultConversation.current = true;
+      return;
+    }
     if (hashConv?.type === 'trace') {
       setActiveConversationState({ type: 'trace', id: 'trace', name: 'Trace' });
       hasSetDefaultConversation.current = true;
@@ -157,7 +164,8 @@ export function useConversationRouter({
         (lastViewed.type === 'raw' ||
           lastViewed.type === 'map' ||
           lastViewed.type === 'visualizer' ||
-          lastViewed.type === 'trace')
+          lastViewed.type === 'trace' ||
+          lastViewed.type === 'bbs')
       ) {
         setActiveConversationState(lastViewed);
         hasSetDefaultConversation.current = true;
