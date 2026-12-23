@@ -67,7 +67,9 @@ scripts/firmware/sync_bbs_core.sh ../zephbbs-app
 ## Copias de seguridad (ZephtaCore)
 
 Exporta, compara y restaura solo lo que marques, en el nodo local o en uno remoto.
-Usa el formato `zephtacore-node-backup` v1 del flasher web.
+Usa el formato `zephtacore-node-backup` v1: aquí se leen las copias del flasher
+web; el flasher solo lee las de aquí si son de un repetidor o sala y llevan la
+clave privada (exportación con secretos por USB).
 
 - Contraseñas y clave privada quedan fuera salvo que las pidas.
 - Las regiones y la identidad del nodo no se restauran desde aquí: usa el flasher.

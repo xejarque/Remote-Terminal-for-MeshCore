@@ -2,9 +2,11 @@
  * Export, compare and restore the settings of a ZephtaCore node, over its CLI.
  *
  * The file is ZephtaCore's `zephtacore-node-backup` version 1, as written by its
- * web flasher (node-backup.js, MIT, ZephCore contributors), so either tool reads
- * the other's settings. Its keys keep the flasher's names; commands are sent with
- * the current firmware syntax. Regions and the node identity are not restored here.
+ * web flasher (node-backup.js, MIT, ZephCore contributors), and its keys keep the
+ * flasher's names; commands are sent with the current firmware syntax. Files made
+ * by the flasher are read here. The flasher reads ours only for a repeater or room
+ * server exported with its private key. Regions and the node identity are not
+ * restored here.
  */
 
 export const BACKUP_FORMAT = 'zephtacore-node-backup';
@@ -240,7 +242,7 @@ export async function collectBackup(
     const key = await optional('get prv.key');
     prv = key && /^[0-9a-f]{128}$/i.test(key) ? key : null;
     if (!prv) warnings.push('prv.key');
-    password = await optional('get password');
+    password = (await optional('get password')) || null;
   }
 
   return {
