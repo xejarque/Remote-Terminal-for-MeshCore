@@ -1,0 +1,110 @@
+# ZephtaCore y Meshtacore en RemoteTerm
+
+Lo que añade este fork al RemoteTerm original. Con un companion MeshCore estándar
+nada cambia de comportamiento. El firmware detectado y sus capacidades se publican
+en `GET /api/health` (`radio_firmware`).
+
+> Todo se ha probado con tests y radios simuladas; **todavía no en una placa
+> real**. Antes de usarlo con un nodo que tenga canales o claves que quieras
+> conservar, pruébalo con uno sin datos valiosos y guarda una copia.
+
+## Conectar
+
+| Nodo | Cómo se conecta |
+|---|---|
+| ZephtaCore (companion) | Igual que MeshCore: serie, TCP o BLE |
+| Meshtacore | Protocolo Meshtastic: serie, TCP (puerto 4403) o BLE |
+
+| Variable | Valores | Para qué |
+|---|---|---|
+| `MESHCORE_RADIO_PROTOCOL` | `auto` (por defecto), `meshcore`, `meshtastic` | Con `auto`, por serie prueba MeshCore y después Meshtastic; por TCP usa Meshtastic si el puerto es 4403. Por BLE hay que indicar `meshtastic`. |
+| `MESHCORE_MESHTACORE_WEB_DIR` | ruta a `meshtacore-firmware/custom_builder_web` | Muestra los paneles de ajustes y la referencia de comandos de Meshtacore. No se copian a este repositorio. |
+
+```bash
+# Meshtacore por WiFi/Ethernet
+MESHCORE_TCP_HOST=192.168.1.50 MESHCORE_TCP_PORT=4403 \
+MESHCORE_MESHTACORE_WEB_DIR=../meshtacore-firmware/custom_builder_web \
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+BLE suele admitir un solo cliente: con el móvil conectado, usa USB o TCP.
+
+## ZephtaCore
+
+- Los canales `#mt-*` y los contactos `(MT)` del nodo se importan y **nunca se
+  vacían, reescriben ni retiran**. Los canales Meshtastic se dan de alta y de baja
+  en *Settings → Firmware*, no desde la lista de canales.
+- *Settings → Firmware*: consola local, ajustes con su valor actual, canales
+  Meshtastic y copia de seguridad. Requiere companion v14 o posterior.
+- Los repetidores y salas remotos con ZephtaCore tienen sus ajustes en el panel
+  del repetidor, tras iniciar sesión.
+- Los comandos peligrosos piden confirmación.
+
+## Meshtacore
+
+- Canales `MC:*` y Meshtastic, directos con ACK y contactos de las dos redes.
+- El feed de paquetes, el mapa y el visualizador de la parte MeshCore necesitan el
+  túnel JRAW. Se activa desde *Settings → Firmware*; cambia un ajuste del nodo.
+- *Settings → Firmware*: consola `/mtcl` y `/mcl`, paneles, `VAULT DIFF` y
+  `SAVE`. Los cambios sin `SAVE` se pierden al reiniciar el nodo.
+- Administración de otros nodos y grupos con `/mtc-device` y `/mtc-group`.
+
+## BBS
+
+*BBS* en la barra lateral (`#bbs`): tablones, correo, directorio, boletines,
+noticias, muro y partidas de una BBS de ZephtaCore. Ofrece los nodos cuyo nombre
+acaba en `BBS` o contiene `ZBBS` y no elige ninguno solo. Publicar, enviar y
+borrar no se reintentan. Las líneas del protocolo no se guardan ni llegan al chat,
+a los bots, a MQTT ni a las notificaciones.
+
+El cliente es `bbs-core` (MIT), copiado en `frontend/src/firmware/bbs/core`. Se
+actualiza con:
+
+```bash
+scripts/firmware/sync_bbs_core.sh ../zephbbs-app
+```
+
+## Copias de seguridad (ZephtaCore)
+
+Exporta, compara y restaura solo lo que marques, en el nodo local o en uno remoto.
+Usa el formato `zephtacore-node-backup` v1 del flasher web.
+
+- Contraseñas y clave privada quedan fuera salvo que las pidas.
+- Las regiones y la identidad del nodo no se restauran desde aquí: usa el flasher.
+- Por radio es lento (un comando por ajuste) y el nodo remoto no entrega su clave
+  privada.
+
+## Aviso de firmware
+
+En *Settings → Firmware* se puede activar la consulta a GitHub Releases. Está
+desactivada por defecto, la hace el navegador y no envía datos del nodo.
+
+## Varias radios
+
+Cada instancia de RemoteTerm maneja una radio. Levanta una por radio, cada una con
+su puerto HTTP y su base de datos, y añade las demás en *Settings → Firmware →
+Otras instancias*. El selector aparece en la barra superior.
+
+Hay un ejemplo en `docker-compose.two-radios.example.yml`. Sin Docker:
+
+```bash
+MESHCORE_SERIAL_PORT=/dev/ttyUSB0 MESHCORE_DATABASE_PATH=data/zephtacore.db \
+uv run uvicorn app.main:app --port 8000
+
+MESHCORE_TCP_HOST=192.168.1.50 MESHCORE_TCP_PORT=4403 \
+MESHCORE_DATABASE_PATH=data/meshtacore.db \
+uv run uvicorn app.main:app --port 8001
+```
+
+El estado del otro servidor sale como desconocido (⚪) si pide autenticación o si
+abres esta interfaz por HTTPS y la otra es HTTP.
+
+## Mantenimiento
+
+El código propio está en `app/ztc/`, `app/meshtacore/` y
+`frontend/src/firmware/` para que integrar cambios de upstream sea fácil. El
+catálogo de comandos de ZephtaCore se regenera con:
+
+```bash
+node scripts/firmware/sync_catalogs.mjs ../ZephtaCore
+```
