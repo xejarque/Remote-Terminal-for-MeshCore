@@ -1,0 +1,5198 @@
+{
+ "firmware": "zephtacore",
+ "commands": [
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "ver",
+   "write": null,
+   "id": "ver",
+   "group": "system",
+   "kind": "report",
+   "title": {
+    "es": "Versión del firmware",
+    "en": "Firmware version"
+   },
+   "help": {
+    "es": "Versión del firmware",
+    "en": "Firmware version"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "board",
+   "write": null,
+   "id": "board",
+   "group": "system",
+   "kind": "report",
+   "title": {
+    "es": "Placa",
+    "en": "Board"
+   },
+   "help": {
+    "es": "Placa",
+    "en": "Board"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "power",
+   "write": null,
+   "id": "power",
+   "group": "system",
+   "kind": "report",
+   "title": {
+    "es": "Alimentación",
+    "en": "Power sources"
+   },
+   "help": {
+    "es": "Alimentación",
+    "en": "Power sources"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "help",
+   "write": null,
+   "id": "help",
+   "group": "system",
+   "kind": "report",
+   "title": {
+    "es": "Ayuda",
+    "en": "Help"
+   },
+   "help": {
+    "es": "Ayuda",
+    "en": "Help"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "zc.info",
+   "write": null,
+   "id": "zc.info",
+   "group": "system",
+   "kind": "report",
+   "title": {
+    "es": "Resumen del nodo",
+    "en": "Node summary"
+   },
+   "help": {
+    "es": "Resumen del nodo",
+    "en": "Node summary"
+   }
+  },
+  {
+   "params": [],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "reboot",
+   "id": "reboot",
+   "group": "system",
+   "kind": "action",
+   "title": {
+    "es": "Reiniciar",
+    "en": "Reboot"
+   },
+   "help": {
+    "es": "Reiniciar",
+    "en": "Reboot"
+   }
+  },
+  {
+   "params": [],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "poweroff",
+   "id": "poweroff",
+   "group": "system",
+   "kind": "action",
+   "title": {
+    "es": "Apagar",
+    "en": "Power off"
+   },
+   "help": {
+    "es": "Apagar",
+    "en": "Power off"
+   }
+  },
+  {
+   "params": [],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "start dfu",
+   "id": "start dfu",
+   "group": "system",
+   "kind": "action",
+   "title": {
+    "es": "Entrar en DFU",
+    "en": "Enter DFU"
+   },
+   "help": {
+    "es": "Entrar en DFU",
+    "en": "Enter DFU"
+   }
+  },
+  {
+   "params": [],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "start ota",
+   "id": "start ota",
+   "group": "system",
+   "kind": "action",
+   "title": {
+    "es": "Activar OTA",
+    "en": "Start OTA"
+   },
+   "help": {
+    "es": "Activar OTA",
+    "en": "Start OTA"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "stop ota",
+   "id": "stop ota",
+   "group": "system",
+   "kind": "action",
+   "title": {
+    "es": "Cerrar OTA",
+    "en": "Stop OTA"
+   },
+   "help": {
+    "es": "Cerrar OTA",
+    "en": "Stop OTA"
+   }
+  },
+  {
+   "params": [],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "erase",
+   "id": "erase",
+   "group": "system",
+   "kind": "action",
+   "title": {
+    "es": "Borrado de fábrica",
+    "en": "Factory erase"
+   },
+   "help": {
+    "es": "Borrado de fábrica",
+    "en": "Factory erase"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "clock",
+   "write": null,
+   "id": "clock",
+   "group": "clock",
+   "kind": "report",
+   "title": {
+    "es": "Hora del nodo",
+    "en": "Node time"
+   },
+   "help": {
+    "es": "Hora del nodo",
+    "en": "Node time"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "epoch",
+     "type": "int",
+     "min": 1700000000,
+     "max": 4102444800
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "time {epoch}",
+   "id": "time",
+   "group": "clock",
+   "kind": "action",
+   "title": {
+    "es": "Poner hora (epoch)",
+    "en": "Set time (epoch)"
+   },
+   "help": {
+    "es": "Poner hora (epoch)",
+    "en": "Set time (epoch)"
+   }
+  },
+  {
+   "params": [],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "clkreboot",
+   "id": "clkreboot",
+   "group": "clock",
+   "kind": "action",
+   "title": {
+    "es": "Restablecer hora y reiniciar",
+    "en": "Reset clock and reboot"
+   },
+   "help": {
+    "es": "Restablecer hora y reiniciar",
+    "en": "Reset clock and reboot"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get meshtimesync",
+   "write": "set meshtimesync {value}",
+   "id": "meshtimesync",
+   "group": "clock",
+   "kind": "setting",
+   "title": {
+    "es": "Hora por la malla",
+    "en": "Mesh time sync"
+   },
+   "help": {
+    "es": "Hora por la malla",
+    "en": "Mesh time sync"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "number",
+     "min": -12,
+     "max": 14
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get tz.offset",
+   "write": "set tz.offset {value}",
+   "id": "tz.offset",
+   "group": "clock",
+   "kind": "setting",
+   "title": {
+    "es": "Zona horaria",
+    "en": "Time zone offset"
+   },
+   "help": {
+    "es": "Zona horaria",
+    "en": "Time zone offset"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "maxBytes": 31
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get name",
+   "write": "set name {value}",
+   "id": "name",
+   "group": "identity",
+   "kind": "setting",
+   "title": {
+    "es": "Nombre del nodo",
+    "en": "Node name"
+   },
+   "help": {
+    "es": "Nombre del nodo",
+    "en": "Node name"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "number",
+     "min": -90,
+     "max": 90
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get lat",
+   "write": "set lat {value}",
+   "id": "lat",
+   "group": "identity",
+   "kind": "setting",
+   "title": {
+    "es": "Latitud",
+    "en": "Latitude"
+   },
+   "help": {
+    "es": "Latitud",
+    "en": "Latitude"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "number",
+     "min": -180,
+     "max": 180
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get lon",
+   "write": "set lon {value}",
+   "id": "lon",
+   "group": "identity",
+   "kind": "setting",
+   "title": {
+    "es": "Longitud",
+    "en": "Longitude"
+   },
+   "help": {
+    "es": "Longitud",
+    "en": "Longitude"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get public.key",
+   "write": null,
+   "id": "get public.key",
+   "group": "identity",
+   "kind": "report",
+   "title": {
+    "es": "Clave pública",
+    "en": "Public key"
+   },
+   "help": {
+    "es": "Clave pública",
+    "en": "Public key"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "maxBytes": 120
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get owner.info",
+   "write": "set owner.info {value}",
+   "id": "owner.info",
+   "group": "identity",
+   "kind": "setting",
+   "title": {
+    "es": "Datos del propietario",
+    "en": "Owner info"
+   },
+   "help": {
+    "es": "Datos del propietario",
+    "en": "Owner info"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "secret": true
+    }
+   ],
+   "risk": "danger",
+   "secret": true,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get prv.key",
+   "write": "set prv.key {value}",
+   "id": "prv.key",
+   "group": "identity",
+   "kind": "setting",
+   "title": {
+    "es": "Clave privada",
+    "en": "Private key"
+   },
+   "help": {
+    "es": "Clave privada",
+    "en": "Private key"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "advert",
+   "id": "advert",
+   "group": "identity",
+   "kind": "action",
+   "title": {
+    "es": "Anunciarse (flood)",
+    "en": "Send flood advert"
+   },
+   "help": {
+    "es": "Anunciarse (flood)",
+    "en": "Send flood advert"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "advert.zerohop",
+   "id": "advert.zerohop",
+   "group": "identity",
+   "kind": "action",
+   "title": {
+    "es": "Anunciarse (vecinos)",
+    "en": "Send zero-hop advert"
+   },
+   "help": {
+    "es": "Anunciarse (vecinos)",
+    "en": "Send zero-hop advert"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "none",
+      "share",
+      "prefs"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get advert.loc",
+   "write": "set advert.loc {value}",
+   "id": "advert.loc",
+   "group": "identity",
+   "kind": "setting",
+   "title": {
+    "es": "Posición en anuncios",
+    "en": "Position in adverts"
+   },
+   "help": {
+    "es": "Posición en anuncios",
+    "en": "Position in adverts"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "freq",
+     "type": "number",
+     "min": 150,
+     "max": 2500
+    },
+    {
+     "key": "bw",
+     "type": "choice",
+     "options": [
+      "7.8",
+      "10.4",
+      "15.6",
+      "20.8",
+      "31.25",
+      "41.7",
+      "62.5",
+      "125",
+      "250",
+      "500"
+     ]
+    },
+    {
+     "key": "sf",
+     "type": "int",
+     "min": 5,
+     "max": 12
+    },
+    {
+     "key": "cr",
+     "type": "int",
+     "min": 5,
+     "max": 8
+    }
+   ],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get radio",
+   "write": "set radio {freq},{bw},{sf},{cr}",
+   "id": "radio",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Parámetros de radio",
+    "en": "Radio parameters"
+   },
+   "help": {
+    "es": "Frecuencia, ancho de banda, SF y CR. Un valor distinto al de la red deja el nodo aislado.",
+    "en": "Frequency, bandwidth, SF and CR. Values unlike the network leave the node isolated."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": -9,
+     "max": 30
+    }
+   ],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get tx",
+   "write": "set tx {value}",
+   "id": "tx",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Potencia TX (dBm)",
+    "en": "TX power (dBm)"
+   },
+   "help": {
+    "es": "Potencia TX (dBm)",
+    "en": "TX power (dBm)"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 10,
+     "max": 100
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get dutycycle",
+   "write": "set dutycycle {value}",
+   "id": "dutycycle",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Duty cycle (%)",
+    "en": "Duty cycle (%)"
+   },
+   "help": {
+    "es": "Duty cycle (%)",
+    "en": "Duty cycle (%)"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "number",
+     "min": 0,
+     "max": 9
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get af",
+   "write": "set af {value}",
+   "id": "af",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Factor de aire",
+    "en": "Airtime factor"
+   },
+   "help": {
+    "es": "Factor de aire",
+    "en": "Airtime factor"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get txdelay",
+   "write": "set txdelay {value}",
+   "id": "txdelay",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Retardo TX",
+    "en": "TX delay"
+   },
+   "help": {
+    "es": "Retardo TX",
+    "en": "TX delay"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get rxdelay",
+   "write": "set rxdelay {value}",
+   "id": "rxdelay",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Retardo RX",
+    "en": "RX delay"
+   },
+   "help": {
+    "es": "Retardo RX",
+    "en": "RX delay"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get direct.txdelay",
+   "write": "set direct.txdelay {value}",
+   "id": "direct.txdelay",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Retardo TX directo",
+    "en": "Direct TX delay"
+   },
+   "help": {
+    "es": "Retardo TX directo",
+    "en": "Direct TX delay"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 2
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get path.hash.mode",
+   "write": "set path.hash.mode {value}",
+   "id": "path.hash.mode",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Ancho del hash de ruta",
+    "en": "Path hash mode"
+   },
+   "help": {
+    "es": "Ancho del hash de ruta",
+    "en": "Path hash mode"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get multi.acks",
+   "write": "set multi.acks {value}",
+   "id": "multi.acks",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "ACK múltiples",
+    "en": "Multiple ACKs"
+   },
+   "help": {
+    "es": "ACK múltiples",
+    "en": "Multiple ACKs"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get loop.detect",
+   "write": "set loop.detect {value}",
+   "id": "loop.detect",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Detección de bucles",
+    "en": "Loop detection"
+   },
+   "help": {
+    "es": "Detección de bucles",
+    "en": "Loop detection"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "on",
+      "off",
+      "default"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get twin.guard",
+   "write": "set twin.guard {value}",
+   "id": "twin.guard",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Filtro de copias dañadas",
+    "en": "Twin guard"
+   },
+   "help": {
+    "es": "Filtro de copias dañadas",
+    "en": "Twin guard"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get radio.rxgain",
+   "write": "set radio.rxgain {value}",
+   "id": "radio.rxgain",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Ganancia RX",
+    "en": "RX boosted gain"
+   },
+   "help": {
+    "es": "Ganancia RX",
+    "en": "RX boosted gain"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get radio.fem.rxgain",
+   "write": "set radio.fem.rxgain {value}",
+   "id": "radio.fem.rxgain",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Ganancia RX del FEM",
+    "en": "FEM RX gain"
+   },
+   "help": {
+    "es": "Ganancia RX del FEM",
+    "en": "FEM RX gain"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get rxduty",
+   "write": "set rxduty {value}",
+   "id": "rxduty",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Escucha por ciclos",
+    "en": "RX duty cycle"
+   },
+   "help": {
+    "es": "Escucha por ciclos",
+    "en": "RX duty cycle"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 3600000
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get agc.reset.interval",
+   "write": "set agc.reset.interval {value}",
+   "id": "agc.reset.interval",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Reinicio del AGC (ms)",
+    "en": "AGC reset (ms)"
+   },
+   "help": {
+    "es": "Reinicio del AGC (ms)",
+    "en": "AGC reset (ms)"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get int.thresh",
+   "write": "set int.thresh {value}",
+   "id": "int.thresh",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Umbral de interferencia",
+    "en": "Interference threshold"
+   },
+   "help": {
+    "es": "Umbral de interferencia",
+    "en": "Interference threshold"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get extra.sf",
+   "write": "set extra.sf {value}",
+   "id": "extra.sf",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "SF adicionales",
+    "en": "Extra SF"
+   },
+   "help": {
+    "es": "SF adicionales",
+    "en": "Extra SF"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get freqerr",
+   "write": null,
+   "id": "get freqerr",
+   "group": "radio",
+   "kind": "report",
+   "title": {
+    "es": "Error de frecuencia",
+    "en": "Frequency error"
+   },
+   "help": {
+    "es": "Error de frecuencia",
+    "en": "Frequency error"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get cad",
+   "write": null,
+   "id": "get cad",
+   "group": "radio",
+   "kind": "report",
+   "title": {
+    "es": "Estado del CAD",
+    "en": "CAD status"
+   },
+   "help": {
+    "es": "Estado del CAD",
+    "en": "CAD status"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get cad.auto",
+   "write": "set cad.auto {value}",
+   "id": "cad.auto",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "CAD automático",
+    "en": "Adaptive CAD"
+   },
+   "help": {
+    "es": "CAD automático",
+    "en": "Adaptive CAD"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": -8,
+     "max": 12
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get cad.offset",
+   "write": "set cad.offset {value}",
+   "id": "cad.offset",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Desplazamiento CAD",
+    "en": "CAD offset"
+   },
+   "help": {
+    "es": "Desplazamiento CAD",
+    "en": "CAD offset"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 5,
+     "max": 59
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get cad.ceiling",
+   "write": "set cad.ceiling {value}",
+   "id": "cad.ceiling",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Espera máxima CAD (s)",
+    "en": "CAD ceiling (s)"
+   },
+   "help": {
+    "es": "Espera máxima CAD (s)",
+    "en": "CAD ceiling (s)"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 100
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get cad.busycap",
+   "write": "set cad.busycap {value}",
+   "id": "cad.busycap",
+   "group": "radio",
+   "kind": "setting",
+   "title": {
+    "es": "Límite de falsos ocupados (%)",
+    "en": "CAD busy cap (%)"
+   },
+   "help": {
+    "es": "Límite de falsos ocupados (%)",
+    "en": "CAD busy cap (%)"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get cad.stats",
+   "write": null,
+   "id": "get cad.stats",
+   "group": "radio",
+   "kind": "report",
+   "title": {
+    "es": "Estadísticas CAD",
+    "en": "CAD statistics"
+   },
+   "help": {
+    "es": "Estadísticas CAD",
+    "en": "CAD statistics"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get lbt.stats",
+   "write": null,
+   "id": "get lbt.stats",
+   "group": "radio",
+   "kind": "report",
+   "title": {
+    "es": "Estadísticas LBT",
+    "en": "LBT statistics"
+   },
+   "help": {
+    "es": "Estadísticas LBT",
+    "en": "LBT statistics"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get repeat",
+   "write": "set repeat {value}",
+   "id": "repeat",
+   "group": "mesh",
+   "kind": "setting",
+   "title": {
+    "es": "Repetir MeshCore",
+    "en": "Repeat MeshCore"
+   },
+   "help": {
+    "es": "Repetir MeshCore",
+    "en": "Repeat MeshCore"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 64
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "get flood.max",
+   "write": "set flood.max {value}",
+   "id": "flood.max",
+   "group": "mesh",
+   "kind": "setting",
+   "title": {
+    "es": "Saltos máximos flood",
+    "en": "Max flood hops"
+   },
+   "help": {
+    "es": "Saltos máximos flood",
+    "en": "Max flood hops"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 64
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "get flood.max.unscoped",
+   "write": "set flood.max.unscoped {value}",
+   "id": "flood.max.unscoped",
+   "group": "mesh",
+   "kind": "setting",
+   "title": {
+    "es": "Saltos máximos sin región",
+    "en": "Max unscoped hops"
+   },
+   "help": {
+    "es": "Saltos máximos sin región",
+    "en": "Max unscoped hops"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 64
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "get flood.max.advert",
+   "write": "set flood.max.advert {value}",
+   "id": "flood.max.advert",
+   "group": "mesh",
+   "kind": "setting",
+   "title": {
+    "es": "Saltos máximos de anuncios",
+    "en": "Max advert hops"
+   },
+   "help": {
+    "es": "Saltos máximos de anuncios",
+    "en": "Max advert hops"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 100000
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "get advert.interval",
+   "write": "set advert.interval {value}",
+   "id": "advert.interval",
+   "group": "mesh",
+   "kind": "setting",
+   "title": {
+    "es": "Anuncio a vecinos (min)",
+    "en": "Zero-hop advert (min)"
+   },
+   "help": {
+    "es": "Anuncio a vecinos (min)",
+    "en": "Zero-hop advert (min)"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 1000
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "get flood.advert.interval",
+   "write": "set flood.advert.interval {value}",
+   "id": "flood.advert.interval",
+   "group": "mesh",
+   "kind": "setting",
+   "title": {
+    "es": "Anuncio flood (h)",
+    "en": "Flood advert (h)"
+   },
+   "help": {
+    "es": "Anuncio flood (h)",
+    "en": "Flood advert (h)"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "gps",
+   "write": null,
+   "id": "gps",
+   "group": "gps",
+   "kind": "report",
+   "title": {
+    "es": "Estado del GPS",
+    "en": "GPS status"
+   },
+   "help": {
+    "es": "Estado del GPS",
+    "en": "GPS status"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get gps",
+   "write": null,
+   "id": "get gps",
+   "group": "gps",
+   "kind": "report",
+   "title": {
+    "es": "Detalle del GPS",
+    "en": "GPS details"
+   },
+   "help": {
+    "es": "Detalle del GPS",
+    "en": "GPS details"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "gps diag",
+   "write": null,
+   "id": "gps diag",
+   "group": "gps",
+   "kind": "report",
+   "title": {
+    "es": "Diagnóstico del receptor",
+    "en": "Receiver liveness"
+   },
+   "help": {
+    "es": "Diagnóstico del receptor",
+    "en": "Receiver liveness"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "gps fix",
+   "write": null,
+   "id": "gps fix",
+   "group": "gps",
+   "kind": "report",
+   "title": {
+    "es": "Última posición",
+    "en": "Last fix"
+   },
+   "help": {
+    "es": "Última posición",
+    "en": "Last fix"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "gps on",
+   "id": "gps on",
+   "group": "gps",
+   "kind": "action",
+   "title": {
+    "es": "Encender GPS",
+    "en": "GPS on"
+   },
+   "help": {
+    "es": "Encender GPS",
+    "en": "GPS on"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "gps off",
+   "id": "gps off",
+   "group": "gps",
+   "kind": "action",
+   "title": {
+    "es": "Apagar GPS",
+    "en": "GPS off"
+   },
+   "help": {
+    "es": "Apagar GPS",
+    "en": "GPS off"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "gps once",
+   "id": "gps once",
+   "group": "gps",
+   "kind": "action",
+   "title": {
+    "es": "Una posición ahora",
+    "en": "Fix now"
+   },
+   "help": {
+    "es": "Una posición ahora",
+    "en": "Fix now"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "gps sync",
+   "id": "gps sync",
+   "group": "gps",
+   "kind": "action",
+   "title": {
+    "es": "Sincronizar hora por GPS",
+    "en": "Sync time from GPS"
+   },
+   "help": {
+    "es": "Sincronizar hora por GPS",
+    "en": "Sync time from GPS"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "gps setloc",
+   "id": "gps setloc",
+   "group": "gps",
+   "kind": "action",
+   "title": {
+    "es": "Guardar posición actual",
+    "en": "Store current position"
+   },
+   "help": {
+    "es": "Guardar posición actual",
+    "en": "Store current position"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 604800
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get gps duty",
+   "write": "set gps duty {value}",
+   "id": "gps duty",
+   "group": "gps",
+   "kind": "setting",
+   "title": {
+    "es": "Intervalo de posición (s)",
+    "en": "Fix interval (s)"
+   },
+   "help": {
+    "es": "Intervalo de posición (s)",
+    "en": "Fix interval (s)"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 604800
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get gps standby",
+   "write": "set gps standby {value}",
+   "id": "gps standby",
+   "group": "gps",
+   "kind": "setting",
+   "title": {
+    "es": "Umbral de reposo (s)",
+    "en": "Standby threshold (s)"
+   },
+   "help": {
+    "es": "Umbral de reposo (s)",
+    "en": "Standby threshold (s)"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get leds",
+   "write": "set leds {value}",
+   "id": "leds",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "LED",
+    "en": "LEDs"
+   },
+   "help": {
+    "es": "LED",
+    "en": "LEDs"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "tx",
+      "rx",
+      "all",
+      "off"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get leds.radio",
+   "write": "set leds.radio {value}",
+   "id": "leds.radio",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "LED de radio",
+    "en": "Radio LED"
+   },
+   "help": {
+    "es": "LED de radio",
+    "en": "Radio LED"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "hb",
+      "unread",
+      "all",
+      "off"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get leds.hb",
+   "write": "set leds.hb {value}",
+   "id": "leds.hb",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "LED de estado",
+    "en": "Heartbeat LED"
+   },
+   "help": {
+    "es": "LED de estado",
+    "en": "Heartbeat LED"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 100
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get leds.brightness",
+   "write": "set leds.brightness {value}",
+   "id": "leds.brightness",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "Brillo LED",
+    "en": "LED brightness"
+   },
+   "help": {
+    "es": "Brillo LED",
+    "en": "LED brightness"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 3
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get buzzer",
+   "write": "set buzzer {value}",
+   "id": "buzzer",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "Zumbador",
+    "en": "Buzzer"
+   },
+   "help": {
+    "es": "Zumbador",
+    "en": "Buzzer"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get display.rotate",
+   "write": "set display.rotate {value}",
+   "id": "display.rotate",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "Girar pantalla",
+    "en": "Rotate display"
+   },
+   "help": {
+    "es": "Girar pantalla",
+    "en": "Rotate display"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get input.rotate",
+   "write": "set input.rotate {value}",
+   "id": "input.rotate",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "Girar controles",
+    "en": "Rotate input"
+   },
+   "help": {
+    "es": "Girar controles",
+    "en": "Rotate input"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "number",
+     "min": 0,
+     "max": 100
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get adc.multiplier",
+   "write": "set adc.multiplier {value}",
+   "id": "adc.multiplier",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "Calibración de batería",
+    "en": "Battery calibration"
+   },
+   "help": {
+    "es": "Calibración de batería",
+    "en": "Battery calibration"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": "get v.contact",
+   "write": "set v.contact {value}",
+   "id": "v.contact",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "Contacto de avisos",
+    "en": "Device notice contact"
+   },
+   "help": {
+    "es": "Contacto de avisos",
+    "en": "Device notice contact"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": "get v.batteryalert",
+   "write": "set v.batteryalert {value}",
+   "id": "v.batteryalert",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "Aviso de batería (mV)",
+    "en": "Battery alert (mV)"
+   },
+   "help": {
+    "es": "Aviso de batería (mV)",
+    "en": "Battery alert (mV)"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 4200
+    }
+   ],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get autoshutdown",
+   "write": "set autoshutdown {value}",
+   "id": "autoshutdown",
+   "group": "board",
+   "kind": "setting",
+   "title": {
+    "es": "Apagado por batería (mV)",
+    "en": "Auto shutdown (mV)"
+   },
+   "help": {
+    "es": "Apagado por batería (mV)",
+    "en": "Auto shutdown (mV)"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get bootloader.ver",
+   "write": null,
+   "id": "get bootloader.ver",
+   "group": "board",
+   "kind": "report",
+   "title": {
+    "es": "Versión del bootloader",
+    "en": "Bootloader version"
+   },
+   "help": {
+    "es": "Versión del bootloader",
+    "en": "Bootloader version"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get pwrmgt.bootreason",
+   "write": null,
+   "id": "get pwrmgt.bootreason",
+   "group": "board",
+   "kind": "report",
+   "title": {
+    "es": "Motivo del arranque",
+    "en": "Boot reason"
+   },
+   "help": {
+    "es": "Motivo del arranque",
+    "en": "Boot reason"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get mem",
+   "write": null,
+   "id": "get mem",
+   "group": "board",
+   "kind": "report",
+   "title": {
+    "es": "Memoria",
+    "en": "Memory"
+   },
+   "help": {
+    "es": "Memoria",
+    "en": "Memory"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get dc.restarts",
+   "write": null,
+   "id": "get dc.restarts",
+   "group": "board",
+   "kind": "report",
+   "title": {
+    "es": "Reinicios",
+    "en": "Restarts"
+   },
+   "help": {
+    "es": "Reinicios",
+    "en": "Restarts"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "maxBytes": 31
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": "get ble.name",
+   "write": "set ble.name {value}",
+   "id": "ble.name",
+   "group": "ble_wifi",
+   "kind": "setting",
+   "title": {
+    "es": "Nombre Bluetooth",
+    "en": "Bluetooth name"
+   },
+   "help": {
+    "es": "Nombre Bluetooth",
+    "en": "Bluetooth name"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "maxBytes": 32
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": "get wifi.ssid",
+   "write": "set wifi.ssid {value}",
+   "id": "wifi.ssid",
+   "group": "ble_wifi",
+   "kind": "setting",
+   "title": {
+    "es": "Red WiFi",
+    "en": "WiFi network"
+   },
+   "help": {
+    "es": "Red WiFi",
+    "en": "WiFi network"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "secret": true
+    }
+   ],
+   "risk": "change",
+   "secret": true,
+   "roles": [
+    "companion"
+   ],
+   "read": "get wifi.pwd",
+   "write": "set wifi.pwd {value}",
+   "id": "wifi.pwd",
+   "group": "ble_wifi",
+   "kind": "setting",
+   "title": {
+    "es": "Contraseña WiFi",
+    "en": "WiFi password"
+   },
+   "help": {
+    "es": "Contraseña WiFi",
+    "en": "WiFi password"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 1
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": "get wifi.enabled",
+   "write": "set wifi.enabled {value}",
+   "id": "wifi.enabled",
+   "group": "ble_wifi",
+   "kind": "setting",
+   "title": {
+    "es": "WiFi activado",
+    "en": "WiFi enabled"
+   },
+   "help": {
+    "es": "WiFi activado",
+    "en": "WiFi enabled"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": "get wifi.status",
+   "write": null,
+   "id": "get wifi.status",
+   "group": "ble_wifi",
+   "kind": "report",
+   "title": {
+    "es": "Estado WiFi",
+    "en": "WiFi status"
+   },
+   "help": {
+    "es": "Estado WiFi",
+    "en": "WiFi status"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": "get wifi.ip",
+   "write": null,
+   "id": "get wifi.ip",
+   "group": "ble_wifi",
+   "kind": "report",
+   "title": {
+    "es": "Dirección IP",
+    "en": "IP address"
+   },
+   "help": {
+    "es": "Dirección IP",
+    "en": "IP address"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": null,
+   "write": "set wifi.clear",
+   "id": "set wifi.clear",
+   "group": "ble_wifi",
+   "kind": "action",
+   "title": {
+    "es": "Olvidar WiFi",
+    "en": "Forget WiFi"
+   },
+   "help": {
+    "es": "Olvidar WiFi",
+    "en": "Forget WiFi"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "stats-core",
+   "write": null,
+   "id": "stats-core",
+   "group": "diagnostics",
+   "kind": "report",
+   "title": {
+    "es": "Estadísticas del núcleo",
+    "en": "Core stats"
+   },
+   "help": {
+    "es": "Estadísticas del núcleo",
+    "en": "Core stats"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "stats-radio",
+   "write": null,
+   "id": "stats-radio",
+   "group": "diagnostics",
+   "kind": "report",
+   "title": {
+    "es": "Estadísticas de radio",
+    "en": "Radio stats"
+   },
+   "help": {
+    "es": "Estadísticas de radio",
+    "en": "Radio stats"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "stats-packets",
+   "write": null,
+   "id": "stats-packets",
+   "group": "diagnostics",
+   "kind": "report",
+   "title": {
+    "es": "Estadísticas de paquetes",
+    "en": "Packet stats"
+   },
+   "help": {
+    "es": "Estadísticas de paquetes",
+    "en": "Packet stats"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "clear stats",
+   "id": "clear stats",
+   "group": "diagnostics",
+   "kind": "action",
+   "title": {
+    "es": "Borrar estadísticas",
+    "en": "Clear stats"
+   },
+   "help": {
+    "es": "Borrar estadísticas",
+    "en": "Clear stats"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "neighbors",
+   "write": null,
+   "id": "neighbors",
+   "group": "diagnostics",
+   "kind": "report",
+   "title": {
+    "es": "Vecinos",
+    "en": "Neighbors"
+   },
+   "help": {
+    "es": "Vecinos",
+    "en": "Neighbors"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "discover.neighbors",
+   "id": "discover.neighbors",
+   "group": "diagnostics",
+   "kind": "action",
+   "title": {
+    "es": "Buscar vecinos",
+    "en": "Discover neighbors"
+   },
+   "help": {
+    "es": "Buscar vecinos",
+    "en": "Discover neighbors"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "log start",
+   "id": "log start",
+   "group": "diagnostics",
+   "kind": "action",
+   "title": {
+    "es": "Iniciar registro",
+    "en": "Start packet log"
+   },
+   "help": {
+    "es": "Iniciar registro",
+    "en": "Start packet log"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "log stop",
+   "id": "log stop",
+   "group": "diagnostics",
+   "kind": "action",
+   "title": {
+    "es": "Parar registro",
+    "en": "Stop packet log"
+   },
+   "help": {
+    "es": "Parar registro",
+    "en": "Stop packet log"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "log erase",
+   "id": "log erase",
+   "group": "diagnostics",
+   "kind": "action",
+   "title": {
+    "es": "Borrar registro",
+    "en": "Erase packet log"
+   },
+   "help": {
+    "es": "Borrar registro",
+    "en": "Erase packet log"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "secret": true
+    }
+   ],
+   "risk": "change",
+   "secret": true,
+   "roles": [
+    "repeater"
+   ],
+   "read": "get guest.password",
+   "write": "set guest.password {value}",
+   "id": "guest.password",
+   "group": "security",
+   "kind": "setting",
+   "title": {
+    "es": "Contraseña de invitado",
+    "en": "Guest password"
+   },
+   "help": {
+    "es": "Contraseña de invitado",
+    "en": "Guest password"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "secret": true
+    }
+   ],
+   "risk": "change",
+   "secret": true,
+   "roles": [
+    "repeater"
+   ],
+   "read": "get ro.password",
+   "write": "set ro.password {value}",
+   "id": "ro.password",
+   "group": "security",
+   "kind": "setting",
+   "title": {
+    "es": "Contraseña de solo lectura",
+    "en": "Read-only password"
+   },
+   "help": {
+    "es": "Contraseña de solo lectura",
+    "en": "Read-only password"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "password",
+     "type": "text",
+     "secret": true
+    }
+   ],
+   "risk": "danger",
+   "secret": true,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "password {password}",
+   "id": "password",
+   "group": "security",
+   "kind": "action",
+   "title": {
+    "es": "Contraseña de administrador",
+    "en": "Admin password"
+   },
+   "help": {
+    "es": "Contraseña de administrador",
+    "en": "Admin password"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "get acl",
+   "write": null,
+   "id": "get acl",
+   "group": "security",
+   "kind": "report",
+   "title": {
+    "es": "Lista de accesos",
+    "en": "Access list"
+   },
+   "help": {
+    "es": "Lista de accesos",
+    "en": "Access list"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "perms",
+     "type": "text"
+    },
+    {
+     "key": "pubkey",
+     "type": "text"
+    }
+   ],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "setperm {perms} {pubkey}",
+   "id": "setperm",
+   "group": "security",
+   "kind": "action",
+   "title": {
+    "es": "Dar permisos",
+    "en": "Set permissions"
+   },
+   "help": {
+    "es": "Dar permisos",
+    "en": "Set permissions"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "region",
+   "write": null,
+   "id": "region",
+   "group": "regions",
+   "kind": "report",
+   "title": {
+    "es": "Mapa de regiones",
+    "en": "Region map"
+   },
+   "help": {
+    "es": "Mapa de regiones",
+    "en": "Region map"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "name",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "region put {name}",
+   "id": "region put",
+   "group": "regions",
+   "kind": "action",
+   "title": {
+    "es": "Crear región",
+    "en": "Create region"
+   },
+   "help": {
+    "es": "Crear región",
+    "en": "Create region"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "name",
+     "type": "text"
+    }
+   ],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "region remove {name}",
+   "id": "region remove",
+   "group": "regions",
+   "kind": "action",
+   "title": {
+    "es": "Borrar región",
+    "en": "Remove region"
+   },
+   "help": {
+    "es": "Borrar región",
+    "en": "Remove region"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "name",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "region allowf {name}",
+   "id": "region allowf",
+   "group": "regions",
+   "kind": "action",
+   "title": {
+    "es": "Permitir flood",
+    "en": "Allow flood"
+   },
+   "help": {
+    "es": "Permitir flood",
+    "en": "Allow flood"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "name",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "region denyf {name}",
+   "id": "region denyf",
+   "group": "regions",
+   "kind": "action",
+   "title": {
+    "es": "Denegar flood",
+    "en": "Deny flood"
+   },
+   "help": {
+    "es": "Denegar flood",
+    "en": "Deny flood"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "name",
+     "type": "text"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "region default {name}",
+   "id": "region default",
+   "group": "regions",
+   "kind": "action",
+   "title": {
+    "es": "Región por defecto",
+    "en": "Default region"
+   },
+   "help": {
+    "es": "Región por defecto",
+    "en": "Default region"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "region save",
+   "id": "region save",
+   "group": "regions",
+   "kind": "action",
+   "title": {
+    "es": "Guardar regiones",
+    "en": "Save regions"
+   },
+   "help": {
+    "es": "Guardar regiones",
+    "en": "Save regions"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "filter",
+   "write": null,
+   "id": "filter",
+   "group": "requests",
+   "kind": "report",
+   "title": {
+    "es": "Filtro de peticiones",
+    "en": "Request filter"
+   },
+   "help": {
+    "es": "Filtro de peticiones",
+    "en": "Request filter"
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "filter dead",
+   "write": null,
+   "id": "filter dead",
+   "group": "requests",
+   "kind": "report",
+   "title": {
+    "es": "Pares sin respuesta",
+    "en": "Dead pairs"
+   },
+   "help": {
+    "es": "Pares sin respuesta",
+    "en": "Dead pairs"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "filter on",
+   "id": "filter on",
+   "group": "requests",
+   "kind": "action",
+   "title": {
+    "es": "Activar filtro",
+    "en": "Enable filter"
+   },
+   "help": {
+    "es": "Activar filtro",
+    "en": "Enable filter"
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "filter off",
+   "id": "filter off",
+   "group": "requests",
+   "kind": "action",
+   "title": {
+    "es": "Desactivar filtro",
+    "en": "Disable filter"
+   },
+   "help": {
+    "es": "Desactivar filtro",
+    "en": "Disable filter"
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.enable",
+   "write": "mt.enable {value}",
+   "id": "mt.enable",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.enable",
+    "en": "mt.enable"
+   },
+   "help": {
+    "es": "Activa o desactiva el lado Meshtastic. En 'off' el receptor oye solo con la palabra de sincronía de MeshCore, no se repite ninguna trama como Meshtastic y el NodeInfo se detiene.",
+    "en": "Enable Meshtastic. In off mode the receiver uses only the MeshCore sync word, stops relaying Meshtastic and stops sending NodeInfo."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "client_mute",
+      "client",
+      "client_base",
+      "router",
+      "router_late",
+      "repeater"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.role",
+   "write": "mt.role {value}",
+   "id": "mt.role",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.role",
+    "en": "mt.role"
+   },
+   "help": {
+    "es": "Rol anunciado en el NodeInfo y su temporización. 'client_base' avisa de que el nodo es fijo, y otros pueden conservar los saltos de lo que repite. 'client_mute' no repite nada, diga lo que diga mt.relay. Ningún rol cancela una repetición al oír el eco: la propia solo espera más.",
+    "en": "Role announced in NodeInfo and used for relay timing. client_base advertises a fixed node. client_mute does not relay. Hearing a repeat can defer your transmission."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "off",
+      "essential",
+      "all"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.relay",
+   "write": "mt.relay {value}",
+   "id": "mt.relay",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.relay",
+    "en": "mt.relay"
+   },
+   "help": {
+    "es": "Qué se repite de Meshtastic. 'essential': texto, DMs, sus ACK, NodeInfo y traceroute, que salen siempre, y la posición, que se descarta si otro nodo la repite mientras la nuestra espera. 'all': lo anterior más telemetría y el resto de puertos.",
+    "en": "Select what to relay. essential carries texts, DMs, their ACKs, NodeInfo, traceroute and positions. Another relay's position can suppress a queued copy. all includes telemetry and other ports."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.relay.opaque",
+   "write": "mt.relay.opaque {value}",
+   "id": "mt.relay.opaque",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.relay.opaque",
+    "en": "mt.relay.opaque"
+   },
+   "help": {
+    "es": "También repite las tramas de canales cuya clave no tiene este nodo. No se sabe qué llevan, así que en 'essential' se repiten sea lo que sea; se descartan si otro nodo las repite mientras la nuestra espera.",
+    "en": "Also relay frames on channels whose key the node does not have. In essential mode any payload is eligible. A queued copy is dropped if another node relays it first."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<nombre> [default|<clave_base64>]",
+     "secret": true
+    }
+   ],
+   "risk": "change",
+   "secret": true,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.channel",
+   "write": "mt.channel {value}",
+   "id": "mt.channel",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.channel",
+    "en": "mt.channel"
+   },
+   "help": {
+    "es": "Canal primario en el que sale el NodeInfo (el companion lista sus canales cuando se ejecuta sin argumentos). Nombre de hasta 11 caracteres y clave de 1, 16 o 32 bytes en base64; con solo el nombre se conserva la clave. La clave no se muestra nunca.",
+    "en": "Primary channel for repeater NodeInfo. On a companion, run without arguments to list channels. Use up to 11 characters and a 1-, 16- or 32-byte base64 key. Passing only the name keeps the key. The node never prints the key."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "name",
+     "type": "text",
+     "maxBytes": 11
+    },
+    {
+     "key": "key",
+     "type": "text",
+     "secret": true,
+     "optional": true
+    }
+   ],
+   "risk": "change",
+   "secret": true,
+   "roles": [
+    "companion"
+   ],
+   "read": null,
+   "write": "mt.channel.add {name} {key}",
+   "id": "mt.channel.add",
+   "group": "meshtastic",
+   "kind": "action",
+   "title": {
+    "es": "mt.channel.add",
+    "en": "mt.channel.add"
+   },
+   "help": {
+    "es": "Añade un canal Meshtastic (solo companion). La clave se escribe como la muestra Meshtastic: 1 byte (AQ== la clave por defecto, Ag== su variante 2), o 16 o 32 bytes en base64. La app lo lista como #mt-<nombre> en minúsculas. Hasta 8 canales.",
+    "en": "Add a companion channel. Enter the 1-, 16- or 32-byte base64 key from Meshtastic. AQ== is the default and Ag== is variant 2. The app shows a lower-case #mt- channel. Up to eight channels."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "name",
+     "type": "text",
+     "maxBytes": 11
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": null,
+   "write": "mt.channel.remove {name}",
+   "id": "mt.channel.remove",
+   "group": "meshtastic",
+   "kind": "action",
+   "title": {
+    "es": "mt.channel.remove",
+    "en": "mt.channel.remove"
+   },
+   "help": {
+    "es": "Elimina un canal Meshtastic y su ranura en la app (solo companion). Borrar el canal en la app hace lo mismo.",
+    "en": "Remove a Meshtastic channel and its slot in the MeshCore app. Removing the slot from the app has the same effect."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 7
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.hops",
+   "write": "mt.hops {value}",
+   "id": "mt.hops",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.hops",
+    "en": "mt.hops"
+   },
+   "help": {
+    "es": "Saltos (hop_limit) de las tramas que origina este nodo hacia Meshtastic.",
+    "en": "Hop limit for Meshtastic frames originating from this node."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "off",
+      "auto"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.zerohop",
+   "write": "mt.zerohop {value}",
+   "id": "mt.zerohop",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.zerohop",
+    "en": "mt.zerohop"
+   },
+   "help": {
+    "es": "Conserva los saltos de lo que repite un vecino fijo. Con 'auto', una trama que un vecino fijo repitió hasta nosotros se repite con el hop_limit con que llegó, y una cadena de nodos fijos cuesta un salto. Un vecino fijo es un nodo oído directamente en las últimas 72 h cuyo NodeInfo anuncia router, router_late o client_base, o uno de la lista. Necesita mt.relay activo.",
+    "en": "In auto mode preserve the remaining hops of frames relayed to us by a fixed neighbour. A fixed neighbour is a manually listed node or a router, router_late or client_base heard directly in the last 72 hours. Requires relay."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<nodo>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "mt.zerohop.add {value}",
+   "id": "mt.zerohop.add",
+   "group": "meshtastic",
+   "kind": "action",
+   "title": {
+    "es": "mt.zerohop.add",
+    "en": "mt.zerohop.add"
+   },
+   "help": {
+    "es": "Añade a la lista un nodo cuyas repeticiones conservan los saltos sea cual sea su rol (hasta 8), por número de nodo: !a1b2c3d4 o a1b2c3d4. Solo viaja el último byte del número, así que todo nodo que lo comparta recibe el mismo trato.",
+    "en": "Add a node whose repeats keep their hop limit regardless of role. Up to eight IDs. The last byte of the ID is what travels on air, so IDs sharing it are treated alike."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<nodo>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "mt.zerohop.remove {value}",
+   "id": "mt.zerohop.remove",
+   "group": "meshtastic",
+   "kind": "action",
+   "title": {
+    "es": "mt.zerohop.remove",
+    "en": "mt.zerohop.remove"
+   },
+   "help": {
+    "es": "Quita un nodo de la lista de zero hop.",
+    "en": "Remove a node from the zero-hop list."
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "mt.zerohop.clear",
+   "id": "mt.zerohop.clear",
+   "group": "meshtastic",
+   "kind": "action",
+   "title": {
+    "es": "mt.zerohop.clear",
+    "en": "mt.zerohop.clear"
+   },
+   "help": {
+    "es": "Vacía la lista de nodos de zero hop.",
+    "en": "Clear the zero-hop list."
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "mt.nodeinfo",
+   "id": "mt.nodeinfo",
+   "group": "meshtastic",
+   "kind": "action",
+   "title": {
+    "es": "mt.nodeinfo",
+    "en": "mt.nodeinfo"
+   },
+   "help": {
+    "es": "Solicita un anuncio NodeInfo ahora.",
+    "en": "Queue a NodeInfo broadcast now."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<segundos>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.nodeinfo.interval",
+   "write": "mt.nodeinfo.interval {value}",
+   "id": "mt.nodeinfo.interval",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.nodeinfo.interval",
+    "en": "mt.nodeinfo.interval"
+   },
+   "help": {
+    "es": "Consulta o cambia el intervalo periódico en segundos: 0 desactiva el envío periódico, de lo contrario de 600 a 604800. El primero sale 30 s tras el arranque o tras un cambio. La posición (set lat / set lon) lo acompaña mientras advert.loc no sea none.",
+    "en": "Read or change the periodic interval in seconds: 0 disables periodic sends, otherwise 600 to 604800. The first frame goes out 30 seconds after boot or a change. Position is included unless advert.loc is none."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<segundos>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mt.telemetry",
+   "write": "mt.telemetry {value}",
+   "id": "mt.telemetry",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.telemetry",
+    "en": "mt.telemetry"
+   },
+   "help": {
+    "es": "Métricas del dispositivo (batería, ocupación del canal, aire de TX, uptime) en el canal primario. 0 nunca, de lo contrario de 60 a 86400. Solo en el repetidor: el companion lo rechaza.",
+    "en": "Send battery, channel utilisation, TX airtime and uptime on the primary channel. Repeater only. Use 0 to disable or an interval from 60 to 86400 seconds."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "on <comando>|off|1 <comando>|0"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.ping.enable",
+   "write": "mt.ping.enable {value}",
+   "id": "mt.ping.enable",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.ping.enable",
+    "en": "mt.ping.enable"
+   },
+   "help": {
+    "es": "Bot de ping en el canal 'Bots': responde con los saltos, el último relay y el SNR. No se activa sin un comando, que puede cambiarse después; no puede ser direct ni relayed.",
+    "en": "Reply on Bots with hops, last relay and SNR. Supply a trigger to enable the bot. direct and relayed are reserved."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<comando>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.ping.trigger",
+   "write": "mt.ping.trigger {value}",
+   "id": "mt.ping.trigger",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.ping.trigger",
+    "en": "mt.ping.trigger"
+   },
+   "help": {
+    "es": "Comando al que contesta el bot Meshtastic, de 1 a 15 caracteres sin espacios. El mensaje entero debe coincidir con él, sin distinguir mayúsculas ni los espacios de alrededor.",
+    "en": "Set the Meshtastic bot trigger to 1–15 characters without spaces. The whole message must match, ignoring case and surrounding whitespace."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.ping",
+   "write": null,
+   "id": "mt.ping",
+   "group": "meshtastic",
+   "kind": "report",
+   "title": {
+    "es": "mt.ping",
+    "en": "mt.ping"
+   },
+   "help": {
+    "es": "Estado del bot Meshtastic: activado, comando, pings contestados e ignorados desde el arranque.",
+    "en": "Show whether the Meshtastic bot is enabled, its trigger, and pings answered or ignored since boot."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.stats",
+   "write": null,
+   "id": "mt.stats",
+   "group": "meshtastic",
+   "kind": "report",
+   "title": {
+    "es": "mt.stats",
+    "en": "mt.stats"
+   },
+   "help": {
+    "es": "Contadores del puente Meshtastic. heard (tramas oídas), relayed (repeticiones encoladas), opaque (canales desconocidos), dropped (no abiertas y sin forma de MeshCore), shed (repeticiones no encoladas por falta de hueco), long (más de 184 bytes sin ranura de cola) y kept (saltos conservados).",
+    "en": "Meshtastic bridge counters for heard, relayed, opaque, dropped, shed, long and kept-hop frames."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mt.neighbors",
+   "write": null,
+   "id": "mt.neighbors",
+   "group": "meshtastic",
+   "kind": "report",
+   "title": {
+    "es": "mt.neighbors",
+    "en": "mt.neighbors"
+   },
+   "help": {
+    "es": "Nodos Meshtastic oídos directamente, uno por línea y por mejor SNR; con 'recent', el último oído primero. 4 líneas por página. Alias: mt.vecinos y 'recientes'.",
+    "en": "List directly heard Meshtastic nodes, four per page. Best SNR comes first unless you pass recent. Aliases: mt.vecinos and recientes."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "[nodo]",
+     "optional": true
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": null,
+   "write": "mt.trace {value}",
+   "id": "mt.trace",
+   "group": "meshtastic",
+   "kind": "action",
+   "title": {
+    "es": "mt.trace",
+    "en": "mt.trace"
+   },
+   "help": {
+    "es": "Traceroute a un nodo Meshtastic: 8 dígitos hex, los 4 últimos de un nodo oído en 2 h, o @[contacto] en el companion. Uno cada 30 s. Sin nodo, muestra la última ruta, ida y vuelta, con el SNR de cada salto.",
+    "en": "Trace a Meshtastic node: 8 hex digits, the last 4 of a node heard in 2 h, or @[contact] on a companion. One every 30 s. Without a node, shows the last route out and back with each hop's SNR."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mt.hopstats",
+   "write": null,
+   "id": "mt.hopstats",
+   "group": "meshtastic",
+   "kind": "report",
+   "title": {
+    "es": "mt.hopstats",
+    "en": "mt.hopstats"
+   },
+   "help": {
+    "es": "Tramas oídas según los saltos recorridos (hop_start - hop_limit): 0:12 1:5 7+:1 ?:2; '?' son las de un emisor sin hop_start. Solo repetidor.",
+    "en": "Count heard frames by hops travelled. A question mark denotes an unknown hop_start. Repeater only."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mt.relays",
+   "write": null,
+   "id": "mt.relays",
+   "group": "meshtastic",
+   "kind": "report",
+   "title": {
+    "es": "mt.relays",
+    "en": "mt.relays"
+   },
+   "help": {
+    "es": "Quién entregó las tramas, el que más primero: el byte de relay de la cabecera, el último byte de un número de nodo. Se guardan 16. Solo repetidor.",
+    "en": "List the most common last relays by the relay byte in the frame header. Tracks up to 16 entries. Repeater only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "rule",
+     "type": "choice",
+     "options": [
+      "text",
+      "position",
+      "nodeinfo",
+      "telemetry",
+      "traceroute",
+      "other"
+     ]
+    },
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mt.fw.drop",
+   "write": "mt.fw.drop {rule} {value}",
+   "id": "mt.fw.drop",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.fw.drop",
+    "en": "mt.fw.drop"
+   },
+   "help": {
+    "es": "Cortafuegos Meshtastic (solo repetidor): puertos cuyas tramas nuevas se descartan: text, position, nodeinfo, telemetry, traceroute y other. El routing (ACK y NAK) nunca se descarta.",
+    "en": "Repeater filter for new frames on text, position, nodeinfo, telemetry, traceroute and other ports. Routing ACK and NAK traffic is unaffected."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 255
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mt.fw.gap",
+   "write": "mt.fw.gap {value}",
+   "id": "mt.fw.gap",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.fw.gap",
+    "en": "mt.fw.gap"
+   },
+   "help": {
+    "es": "Minutos entre dos NodeInfo de un mismo nodo que se aceptan; 0 sin límite.",
+    "en": "Minimum interval in minutes between accepted NodeInfo frames from the same node. Use zero for unlimited."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 255
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mt.fw.rate",
+   "write": "mt.fw.rate {value}",
+   "id": "mt.fw.rate",
+   "group": "meshtastic",
+   "kind": "setting",
+   "title": {
+    "es": "mt.fw.rate",
+    "en": "mt.fw.rate"
+   },
+   "help": {
+    "es": "Tramas por minuto que se aceptan de un mismo repetidor vecino, por el byte de relay de la cabecera; 0 sin límite.",
+    "en": "Limit frames per minute from one neighbouring repeater, identified by the relay byte. Use zero for unlimited."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mt.fw.stats",
+   "write": null,
+   "id": "mt.fw.stats",
+   "group": "meshtastic",
+   "kind": "report",
+   "title": {
+    "es": "mt.fw.stats",
+    "en": "mt.fw.stats"
+   },
+   "help": {
+    "es": "Descartes del cortafuegos Meshtastic desde el arranque: por gap, por rate y por las reglas de drop.",
+    "en": "Meshtastic firewall drops since boot, by gap, rate and drop rule."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "rule",
+     "type": "choice",
+     "options": [
+      "advert",
+      "request",
+      "text",
+      "group",
+      "ack",
+      "path",
+      "trace"
+     ]
+    },
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.fw.drop",
+   "write": "mc.fw.drop {rule} {value}",
+   "id": "mc.fw.drop",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.fw.drop",
+    "en": "mc.fw.drop"
+   },
+   "help": {
+    "es": "Cortafuegos MeshCore (solo repetidor): tipos de trama flood que se descartan: advert, request, text, group, ack, path y trace. Las tramas de control nunca se descartan y las directas no se tocan. 'get' lista las reglas activas con lo descartado.",
+    "en": "Repeater filter for flooded advert, request, text, group, ack, path and trace frames. Control frames and direct traffic are unaffected. get lists active rules and counters."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 255
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.fw.gap",
+   "write": "mc.fw.gap {value}",
+   "id": "mc.fw.gap",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.fw.gap",
+    "en": "mc.fw.gap"
+   },
+   "help": {
+    "es": "Minutos entre dos adverts de una misma clave que se aceptan; 0 sin límite. Solo cuenta el advert cuya firma es válida. Se recuerdan 48 claves.",
+    "en": "Minimum minutes between accepted adverts from the same public key. Only valid signatures count. Tracks 48 keys. Zero disables the limit."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 0,
+     "max": 255
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.fw.rate",
+   "write": "mc.fw.rate {value}",
+   "id": "mc.fw.rate",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.fw.rate",
+    "en": "mc.fw.rate"
+   },
+   "help": {
+    "es": "Tramas flood por minuto que se aceptan de un mismo repetidor vecino, por el último hash del camino; 0 sin límite. Con hash de 1 byte también cuenta, pero lo comparten todos los repetidores cuya clave empieza por ese byte.",
+    "en": "Limit flooded frames per minute from each neighbour, identified by the last path hash. One-byte hashes can be shared. Zero disables the limit."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.fw.stats",
+   "write": null,
+   "id": "mc.fw.stats",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.fw.stats",
+    "en": "mc.fw.stats"
+   },
+   "help": {
+    "es": "Descartes del cortafuegos MeshCore desde el arranque: adverts por gap, tramas por rate y tramas por las reglas de drop.",
+    "en": "MeshCore firewall drops since boot, by advert gap, rate and drop rule."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "on <comando>|off|1 <comando>|0"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mc.ping.enable",
+   "write": "mc.ping.enable {value}",
+   "id": "mc.ping.enable",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.ping.enable",
+    "en": "mc.ping.enable"
+   },
+   "help": {
+    "es": "Bot de respuesta automática en el canal MeshCore '#bot'. No se activa sin un comando, que puede cambiarse después; no puede ser direct ni relayed.",
+    "en": "Enable automatic responses on the MeshCore #bot channel. Supply a trigger to enable it. direct and relayed are reserved."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<comando>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mc.ping.trigger",
+   "write": "mc.ping.trigger {value}",
+   "id": "mc.ping.trigger",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.ping.trigger",
+    "en": "mc.ping.trigger"
+   },
+   "help": {
+    "es": "Comando al que contesta el bot MeshCore, de 1 a 15 caracteres sin espacios. El mensaje entero debe coincidir con él, sin distinguir mayúsculas ni los espacios de alrededor.",
+    "en": "Set the MeshCore bot trigger to 1–15 characters without spaces. The whole message must match, ignoring case and surrounding whitespace."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mc.ping",
+   "write": null,
+   "id": "mc.ping",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.ping",
+    "en": "mc.ping"
+   },
+   "help": {
+    "es": "Estado del bot MeshCore: activado, comando, pings contestados e ignorados desde el arranque.",
+    "en": "Show whether the MeshCore bot is enabled, its trigger, and pings answered or ignored since boot."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "mc.neighbors",
+   "write": null,
+   "id": "mc.neighbors",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.neighbors",
+    "en": "mc.neighbors"
+   },
+   "help": {
+    "es": "Repetidores MeshCore cuyo advert de salto cero se oyó, uno por línea y por mejor SNR; con 'recent', el último oído primero. 4 líneas por página. Alias: mc.vecinos y 'recientes'.",
+    "en": "List MeshCore repeaters heard via zero-hop adverts, four per page. Best SNR comes first unless you pass recent. Aliases: mc.vecinos and recientes."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.hopstats",
+   "write": null,
+   "id": "mc.hopstats",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.hopstats",
+    "en": "mc.hopstats"
+   },
+   "help": {
+    "es": "Tramas flood oídas según los saltos recorridos: 0:12 1:5 7+:1. Solo repetidor.",
+    "en": "Count flooded MeshCore frames by hops travelled. Repeater only."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.relays",
+   "write": null,
+   "id": "mc.relays",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.relays",
+    "en": "mc.relays"
+   },
+   "help": {
+    "es": "Quién entregó las tramas flood, el que más primero: el último hash del camino. Se guardan 16. Solo repetidor.",
+    "en": "List the most common last relays by the last path hash. Tracks up to 16 entries. Repeater only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.room.enable",
+   "write": "mc.room.enable {value}",
+   "id": "mc.room.enable",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.room.enable",
+    "en": "mc.room.enable"
+   },
+   "help": {
+    "es": "Activa o desactiva la Sala Virtual integrada en el repetidor (identidad secundaria ADV_TYPE_ROOM en /lfs/repeater/room.id). Al activarla emite un advert inicial; los periódicos salen escalonados 30 s tras el del repetidor.",
+    "en": "Enable the repeater's virtual room. It advertises a separate identity from /lfs/repeater/room.id. Periodic room adverts follow repeater adverts by 30 seconds."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "open",
+      "readonly",
+      "private"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.room.access",
+   "write": "mc.room.access {value}",
+   "id": "mc.room.access",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.room.access",
+    "en": "mc.room.access"
+   },
+   "help": {
+    "es": "Política de acceso de la sala virtual. 'open': abierta (lectura y escritura sin clave); 'readonly': solo lectura pública ('[RO]'); 'private': privada ('[Priv]', requiere mc.room.password o clave admin). Re-anuncia el nombre derivado automáticamente.",
+    "en": "Set virtual room access to open, public read-only (readonly) or private. Private access requires the room or repeater admin password."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<clave>|clear",
+     "secret": true
+    }
+   ],
+   "risk": "danger",
+   "secret": true,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.room.password",
+   "write": "mc.room.password {value}",
+   "id": "mc.room.password",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.room.password",
+    "en": "mc.room.password"
+   },
+   "help": {
+    "es": "Establece o limpia la contraseña de escritura para miembros de la sala virtual (1–15 caracteres), independiente de guest.password del repetidor.",
+    "en": "Set or clear the room member password, 1–15 characters. It is independent of the repeater guest password."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<texto>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.room.post {value}",
+   "id": "mc.room.post",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.room.post",
+    "en": "mc.room.post"
+   },
+   "help": {
+    "es": "Publica un mensaje de sistema en la sala virtual cuando mc.room.enable está activo.",
+    "en": "Post a system message to the virtual room when it is enabled."
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.room.advert",
+   "id": "mc.room.advert",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.room.advert",
+    "en": "mc.room.advert"
+   },
+   "help": {
+    "es": "Envía de inmediato un advert flood de la identidad de la sala virtual.",
+    "en": "Send an immediate flood advert from the virtual room identity."
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.room.advert.zerohop",
+   "id": "mc.room.advert.zerohop",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.room.advert.zerohop",
+    "en": "mc.room.advert.zerohop"
+   },
+   "help": {
+    "es": "Envía un advert directo de la identidad de la sala virtual.",
+    "en": "Send a direct advert from the virtual room identity."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.room.acl",
+   "write": null,
+   "id": "mc.room.acl",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.room.acl",
+    "en": "mc.room.acl"
+   },
+   "help": {
+    "es": "Lista las entradas de la ACL de la sala virtual (/lfs/repeater/room_acl) con sus permisos y prefijo de clave pública.",
+    "en": "List virtual room access entries with their permissions and public-key prefixes."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.status",
+   "write": null,
+   "id": "mc.bbs.status",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.bbs.status",
+    "en": "mc.bbs.status"
+   },
+   "help": {
+    "es": "Muestra disponibilidad, capacidad y último error de almacenamiento del BBS. Solo repetidor con BBS.",
+    "en": "Show BBS availability, capacity and last storage error. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.repair",
+   "id": "mc.bbs.repair",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.repair",
+    "en": "mc.bbs.repair"
+   },
+   "help": {
+    "es": "Verifica el almacenamiento del BBS y reconstruye sus índices con el servicio detenido.",
+    "en": "Verify BBS storage and rebuild indexes while the service is stopped."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "confirm"
+    }
+   ],
+   "risk": "danger",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.reset {value}",
+   "id": "mc.bbs.reset",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.reset",
+    "en": "mc.bbs.reset"
+   },
+   "help": {
+    "es": "Borra los datos del BBS y desactiva la sincronización (requiere confirm). Conserva el resto del nodo.",
+    "en": "Erase BBS data and disable sync (requires confirm). Preserves node identity and settings."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.enable",
+   "write": "mc.bbs.enable {value}",
+   "id": "mc.bbs.enable",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.enable",
+    "en": "mc.bbs.enable"
+   },
+   "help": {
+    "es": "Activa o desactiva el BBS nativo. Solo repetidor con BBS.",
+    "en": "Enable or disable the native BBS. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "open",
+      "readonly",
+      "private"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.access",
+   "write": "mc.bbs.access {value}",
+   "id": "mc.bbs.access",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.access",
+    "en": "mc.bbs.access"
+   },
+   "help": {
+    "es": "Configura la política de acceso del BBS. Solo repetidor con BBS.",
+    "en": "Set the BBS access policy. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<pass>|clear",
+     "secret": true
+    }
+   ],
+   "risk": "danger",
+   "secret": true,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.password",
+   "write": "mc.bbs.password {value}",
+   "id": "mc.bbs.password",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.password",
+    "en": "mc.bbs.password"
+   },
+   "help": {
+    "es": "Establece o borra la contraseña del BBS (1–15 caracteres). Solo repetidor con BBS.",
+    "en": "Set or clear the BBS password (1–15 characters). BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<text>|clear"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.motd",
+   "write": "mc.bbs.motd {value}",
+   "id": "mc.bbs.motd",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.motd",
+    "en": "mc.bbs.motd"
+   },
+   "help": {
+    "es": "Establece o borra el mensaje de bienvenida. Solo repetidor con BBS.",
+    "en": "Set or clear the welcome message. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "es",
+      "en"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.lang",
+   "write": "mc.bbs.lang {value}",
+   "id": "mc.bbs.lang",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.lang",
+    "en": "mc.bbs.lang"
+   },
+   "help": {
+    "es": "Selecciona el idioma predeterminado del BBS. Solo repetidor con BBS.",
+    "en": "Set the default BBS language. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.boards",
+   "write": null,
+   "id": "mc.bbs.boards",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.bbs.boards",
+    "en": "mc.bbs.boards"
+   },
+   "help": {
+    "es": "Lista los foros del BBS y su cantidad de publicaciones. Solo repetidor con BBS.",
+    "en": "List BBS boards and their post counts. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<name>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.board.add {value}",
+   "id": "mc.bbs.board.add",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.board.add",
+    "en": "mc.bbs.board.add"
+   },
+   "help": {
+    "es": "Crea un foro del BBS. Solo repetidor con BBS.",
+    "en": "Create a BBS board. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<board_id> <text>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.post {value}",
+   "id": "mc.bbs.post",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.post",
+    "en": "mc.bbs.post"
+   },
+   "help": {
+    "es": "Publica un anuncio del operador en un foro. Solo repetidor con BBS.",
+    "en": "Post a SysOp announcement to a board. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<@nick|hex>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.ban {value}",
+   "id": "mc.bbs.ban",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.ban",
+    "en": "mc.bbs.ban"
+   },
+   "help": {
+    "es": "Bloquea a un usuario por alias o prefijo de clave pública. Solo repetidor con BBS.",
+    "en": "Ban a user by handle or public-key prefix. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<@nick|hex>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.unban {value}",
+   "id": "mc.bbs.unban",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.unban",
+    "en": "mc.bbs.unban"
+   },
+   "help": {
+    "es": "Desbloquea a un usuario por alias o prefijo de clave pública. Solo repetidor con BBS.",
+    "en": "Unban a user by handle or public-key prefix. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<board_id> <seq>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.del {value}",
+   "id": "mc.bbs.del",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.del",
+    "en": "mc.bbs.del"
+   },
+   "help": {
+    "es": "Borra una publicación por foro y número de secuencia. Solo repetidor con BBS.",
+    "en": "Delete a post by board and sequence number. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.advert",
+   "id": "mc.bbs.advert",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.advert",
+    "en": "mc.bbs.advert"
+   },
+   "help": {
+    "es": "Difunde un advert de la identidad del BBS. Solo repetidor con BBS.",
+    "en": "Flood an advert for the BBS identity. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.advert.zerohop",
+   "id": "mc.bbs.advert.zerohop",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.advert.zerohop",
+    "en": "mc.bbs.advert.zerohop"
+   },
+   "help": {
+    "es": "Envía un advert directo de la identidad del BBS. Solo repetidor con BBS.",
+    "en": "Send a direct advert for the BBS identity. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.stats",
+   "write": null,
+   "id": "mc.bbs.stats",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.bbs.stats",
+    "en": "mc.bbs.stats"
+   },
+   "help": {
+    "es": "Muestra estadísticas de uso y almacenamiento del BBS. Solo repetidor con BBS.",
+    "en": "Show BBS usage and storage statistics. BBS-enabled repeaters only."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.sync.enable",
+   "write": "mc.bbs.sync.enable {value}",
+   "id": "mc.bbs.sync.enable",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.sync.enable",
+    "en": "mc.bbs.sync.enable"
+   },
+   "help": {
+    "es": "Activa o pausa el intercambio de tablones.",
+    "en": "Enable or pause board exchanges."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 15,
+     "max": 1440
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.sync.interval",
+   "write": "mc.bbs.sync.interval {value}",
+   "id": "mc.bbs.sync.interval",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.sync.interval",
+    "en": "mc.bbs.sync.interval"
+   },
+   "help": {
+    "es": "Minutos entre rondas de sincronización de cada enlace. Si el canal está ocupado, la ronda espera a la siguiente.",
+    "en": "Minutes between sync rounds per link. On a busy channel the round waits for the next one."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.sync.key",
+   "write": null,
+   "id": "mc.bbs.sync.key",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.bbs.sync.key",
+    "en": "mc.bbs.sync.key"
+   },
+   "help": {
+    "es": "Muestra la clave pública completa del BBS.",
+    "en": "Show the full BBS public key."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.sync.status",
+   "write": null,
+   "id": "mc.bbs.sync.status",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.bbs.sync.status",
+    "en": "mc.bbs.sync.status"
+   },
+   "help": {
+    "es": "Muestra actividad, errores y tiempo en aire de la sincronización.",
+    "en": "Show sync activity, errors and airtime."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.sync.board",
+   "write": null,
+   "id": "mc.bbs.sync.board",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.bbs.sync.board",
+    "en": "mc.bbs.sync.board"
+   },
+   "help": {
+    "es": "Muestra el ID compartido de un tablón local.",
+    "en": "Show the shared ID of a local board."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<nombre>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.sync.board.add {value}",
+   "id": "mc.bbs.sync.board.add",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.sync.board.add",
+    "en": "mc.bbs.sync.board.add"
+   },
+   "help": {
+    "es": "Crea un tablón compartido nuevo.",
+    "en": "Create a new shared board."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<shared-id> <nombre>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.sync.board.join {value}",
+   "id": "mc.bbs.sync.board.join",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.sync.board.join",
+    "en": "mc.bbs.sync.board.join"
+   },
+   "help": {
+    "es": "Crea la copia local de un tablón compartido.",
+    "en": "Create a local copy of a shared board."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.sync.peer",
+   "write": null,
+   "id": "mc.bbs.sync.peer",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.bbs.sync.peer",
+    "en": "mc.bbs.sync.peer"
+   },
+   "help": {
+    "es": "Muestra el tablón y la clave del par guardado en esa posición.",
+    "en": "Show the board and key for a configured peer slot."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<tablón> <peer-key>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.sync.peer.add {value}",
+   "id": "mc.bbs.sync.peer.add",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.sync.peer.add",
+    "en": "mc.bbs.sync.peer.add"
+   },
+   "help": {
+    "es": "Autoriza a un par para un tablón compartido.",
+    "en": "Authorize a peer for a shared board."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<tablón> <peer-key>"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.sync.peer.remove {value}",
+   "id": "mc.bbs.sync.peer.remove",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.sync.peer.remove",
+    "en": "mc.bbs.sync.peer.remove"
+   },
+   "help": {
+    "es": "Revoca el intercambio futuro con un par para ese tablón.",
+    "en": "Revoke future exchanges with a peer for this board."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.feeds",
+   "write": "mc.bbs.feeds {value}",
+   "id": "mc.bbs.feeds",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.feeds",
+    "en": "mc.bbs.feeds"
+   },
+   "help": {
+    "es": "Activa o desactiva la descarga periódica de feeds Wi‑Fi.",
+    "en": "Enable or disable periodic polling of Wi-Fi feeds."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "int",
+     "min": 10,
+     "max": 1440
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.feed.interval",
+   "write": "mc.bbs.feed.interval {value}",
+   "id": "mc.bbs.feed.interval",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.feed.interval",
+    "en": "mc.bbs.feed.interval"
+   },
+   "help": {
+    "es": "Fija el intervalo de descarga en minutos.",
+    "en": "Set the feed polling interval in minutes."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<ssid>|clear"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.feed.ssid",
+   "write": "mc.bbs.feed.ssid {value}",
+   "id": "mc.bbs.feed.ssid",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.feed.ssid",
+    "en": "mc.bbs.feed.ssid"
+   },
+   "help": {
+    "es": "Fija la red Wi‑Fi que usan los feeds.",
+    "en": "Set the Wi-Fi network used for feeds."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<psk>|clear",
+     "secret": true
+    }
+   ],
+   "risk": "danger",
+   "secret": true,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.feed.psk",
+   "write": "mc.bbs.feed.psk {value}",
+   "id": "mc.bbs.feed.psk",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.feed.psk",
+    "en": "mc.bbs.feed.psk"
+   },
+   "help": {
+    "es": "Fija la contraseña Wi‑Fi que usan los feeds.",
+    "en": "Set the Wi-Fi password used for feeds."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<url>|clear"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.feed.rss",
+   "write": "mc.bbs.feed.rss {value}",
+   "id": "mc.bbs.feed.rss",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.feed.rss",
+    "en": "mc.bbs.feed.rss"
+   },
+   "help": {
+    "es": "Configura el feed RSS o Atom de noticias.",
+    "en": "Configure the RSS or Atom news feed."
+   }
+  },
+  {
+   "params": [],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": null,
+   "write": "mc.bbs.feed.sync",
+   "id": "mc.bbs.feed.sync",
+   "group": "meshcore",
+   "kind": "action",
+   "title": {
+    "es": "mc.bbs.feed.sync",
+    "en": "mc.bbs.feed.sync"
+   },
+   "help": {
+    "es": "Solicita una descarga inmediata de los feeds.",
+    "en": "Request an immediate refresh of the feeds."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.feed.status",
+   "write": null,
+   "id": "mc.bbs.feed.status",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.bbs.feed.status",
+    "en": "mc.bbs.feed.status"
+   },
+   "help": {
+    "es": "Muestra el estado de la descarga de feeds.",
+    "en": "Show feed polling status."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "choice",
+     "options": [
+      "off",
+      "daily",
+      "news"
+     ]
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.bbs.announce",
+   "write": "mc.bbs.announce {value}",
+   "id": "mc.bbs.announce",
+   "group": "meshcore",
+   "kind": "setting",
+   "title": {
+    "es": "mc.bbs.announce",
+    "en": "mc.bbs.announce"
+   },
+   "help": {
+    "es": "Anuncia en Public la cantidad de publicaciones nuevas cada 24 horas o agrupadas en cinco minutos. Excluye BBS privadas.",
+    "en": "Announce new post counts on Public after 24 hours or in five-minute batches. Excludes private BBSes."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "zc.ping.snr",
+   "write": "zc.ping.snr {value}",
+   "id": "zc.ping.snr",
+   "group": "diagnostics",
+   "kind": "setting",
+   "title": {
+    "es": "zc.ping.snr",
+    "en": "zc.ping.snr"
+   },
+   "help": {
+    "es": "El bot de ping muestra el SNR en su respuesta. Lo comparten MeshCore y Meshtastic.",
+    "en": "Show SNR in ping replies for both networks."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "zc.ping.rssi",
+   "write": "zc.ping.rssi {value}",
+   "id": "zc.ping.rssi",
+   "group": "diagnostics",
+   "kind": "setting",
+   "title": {
+    "es": "zc.ping.rssi",
+    "en": "zc.ping.rssi"
+   },
+   "help": {
+    "es": "El bot de ping muestra el RSSI en su respuesta. Lo comparten MeshCore y Meshtastic.",
+    "en": "Show RSSI in ping replies for both networks."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "zc.ping.ignore.direct",
+   "write": "zc.ping.ignore.direct {value}",
+   "id": "zc.ping.ignore.direct",
+   "group": "diagnostics",
+   "kind": "setting",
+   "title": {
+    "es": "zc.ping.ignore.direct",
+    "en": "zc.ping.ignore.direct"
+   },
+   "help": {
+    "es": "El bot de ping no contesta a un ping oído con 0 saltos. Compartido.",
+    "en": "Ignore pings heard with zero hops on either network."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "toggle"
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "zc.ping.ignore.remote",
+   "write": "zc.ping.ignore.remote {value}",
+   "id": "zc.ping.ignore.remote",
+   "group": "diagnostics",
+   "kind": "setting",
+   "title": {
+    "es": "zc.ping.ignore.remote",
+    "en": "zc.ping.ignore.remote"
+   },
+   "help": {
+    "es": "El bot de ping no contesta a un ping oído con 1 salto o más. Compartido.",
+    "en": "Ignore pings heard with one or more hops on either network."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "zc.stats",
+   "write": null,
+   "id": "zc.stats",
+   "group": "diagnostics",
+   "kind": "report",
+   "title": {
+    "es": "zc.stats",
+    "en": "zc.stats"
+   },
+   "help": {
+    "es": "Contadores de MeshCore (RX, TX, errores, flood y directos, aire, cola) y, si los hay, los de Meshtastic.",
+    "en": "MeshCore counters for RX, TX, errors, floods, directs, airtime and queues, plus Meshtastic counters when present."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "zc.tx.stalls",
+   "write": null,
+   "id": "zc.tx.stalls",
+   "group": "diagnostics",
+   "kind": "report",
+   "title": {
+    "es": "zc.tx.stalls",
+    "en": "zc.tx.stalls"
+   },
+   "help": {
+    "es": "Veces que el nodo no pudo transmitir durante 4 s. Por causa: lbt (el CAD de la radio siguió rechazando el envío) y rx (la puerta de recepción siguió cerrada).",
+    "en": "Count occasions when transmission was blocked for four seconds, by lbt or rx cause."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "companion",
+    "repeater"
+   ],
+   "read": "get cad.stats",
+   "write": null,
+   "id": "cad.stats",
+   "group": "diagnostics",
+   "kind": "report",
+   "title": {
+    "es": "cad.stats",
+    "en": "cad.stats"
+   },
+   "help": {
+    "es": "Estadísticas del detector adaptativo de portadora LoRa (Channel Activity Detection).",
+    "en": "Adaptive LoRa channel activity detection statistics."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "mc.regions",
+   "write": null,
+   "id": "mc.regions",
+   "group": "meshcore",
+   "kind": "report",
+   "title": {
+    "es": "mc.regions",
+    "en": "mc.regions"
+   },
+   "help": {
+    "es": "Mapa de regiones por página.",
+    "en": "Show the region map by page."
+   }
+  },
+  {
+   "params": [],
+   "risk": "read",
+   "secret": false,
+   "roles": [
+    "repeater"
+   ],
+   "read": "zc.rescue",
+   "write": null,
+   "id": "zc.rescue",
+   "group": "diagnostics",
+   "kind": "report",
+   "title": {
+    "es": "zc.rescue",
+    "en": "zc.rescue"
+   },
+   "help": {
+    "es": "Estado de recuperación y archivos restaurados.",
+    "en": "Show rescue and restored file status."
+   }
+  },
+  {
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "[mV]",
+     "optional": true
+    }
+   ],
+   "risk": "change",
+   "secret": false,
+   "roles": [
+    "companion"
+   ],
+   "read": "zc.autoshutdown",
+   "write": "zc.autoshutdown {value}",
+   "id": "zc.autoshutdown",
+   "group": "system",
+   "kind": "setting",
+   "title": {
+    "es": "zc.autoshutdown",
+    "en": "zc.autoshutdown"
+   },
+   "help": {
+    "es": "Consulta o cambia el umbral de apagado por batería baja. 0 lo desactiva.",
+    "en": "Read or change the low battery shutdown threshold. Use 0 to disable it."
+   }
+  }
+ ]
+}

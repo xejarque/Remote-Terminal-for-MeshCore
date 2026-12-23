@@ -65,6 +65,7 @@ from app.routers import (
     contacts,
     debug,
     fanout,
+    firmware,
     health,
     messages,
     packets,
@@ -217,6 +218,7 @@ app.include_router(packets.router, prefix="/api")
 app.include_router(read_state.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
 app.include_router(statistics.router, prefix="/api")
+app.include_router(firmware.router, prefix="/api")
 app.include_router(push.router, prefix="/api")
 app.include_router(ws.router, prefix="/api")
 

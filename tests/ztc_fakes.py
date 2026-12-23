@@ -41,6 +41,43 @@ class FakeCompanion:
         commands.set_path_hash_mode = AsyncMock(return_value=ok())
         self.mc.get_contact_by_key_prefix = MagicMock(return_value=None)
 
+        # The CLI frames the library does not know about.
+        self.cli_lines: list[str] = []
+        self.cli_replies: dict[str, str] = {}
+        self.mc._reader.handle_rx = AsyncMock()
+        commands.send = AsyncMock(side_effect=self._send_frame)
+        commands.send_appstart = AsyncMock(return_value=ok())
+        self.mc.stop_auto_message_fetching = AsyncMock()
+        self.mc.start_auto_message_fetching = AsyncMock()
+
+    async def _send_frame(self, frame: bytes, *_args, **_kwargs):
+        if frame[0] != 0x42:
+            return ok()
+        tag, _, line = frame[1:].decode().partition("|")
+        self.cli_lines.append(line)
+        reply = self._run_cli(line)
+        await self.mc._reader.handle_rx(bytearray(b"\x1d" + f"{tag}|{reply}".encode()))
+        return ok()
+
+    def _run_cli(self, line: str) -> str:
+        if line in self.cli_replies:
+            return self.cli_replies[line]
+        verb, _, args = line.partition(" ")
+        if verb == "mt.channel.add":
+            name = f"#mt-{args.split()[0].lower()}"
+            free = next((i for i in range(self.size) if not self.slots.get(i, ("",))[0]), None)
+            if free is None:
+                return "Error: bad name or key"
+            self.slots[free] = (name, slot_secret(name))
+            return "OK"
+        if verb == "mt.channel.remove":
+            for idx, (name, _secret) in list(self.slots.items()):
+                if name == f"#mt-{args.lower()}":
+                    del self.slots[idx]
+                    return "OK"
+            return "Error: no such channel"
+        return "OK"
+
     async def _get_channel(self, idx: int) -> Event:
         name, secret = self.slots.get(idx, ("", bytes(16)))
         return Event(
