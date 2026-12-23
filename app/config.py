@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     # Which client protocol the node speaks. "auto" tries MeshCore first on serial
     # and picks Meshtastic (Meshtacore) over TCP on port 4403.
     radio_protocol: Literal["auto", "meshcore", "meshtastic"] = "auto"
+    # A local Meshtacore `custom_builder_web` directory, to show its settings panels.
+    meshtacore_web_dir: str = ""
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     database_path: str = "data/meshcore.db"
     disable_bots: bool = False

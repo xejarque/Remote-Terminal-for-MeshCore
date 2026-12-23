@@ -79,6 +79,18 @@ const STRINGS = {
   ],
   mtTrace: ['Traceroute Meshtastic', 'Meshtastic traceroute'],
   mtTraceResult: ['Ver la ruta', 'Show the route'],
+  unsaved: ['Cambios sin guardar', 'Unsaved changes'],
+  saveNode: ['Guardar en el nodo', 'Save on the node'],
+  rawTunnel: ['Activar el túnel MeshCore', 'Enable the MeshCore tunnel'],
+  rawTunnelConfirm: [
+    'El nodo enviará a RemoteTerm las tramas MeshCore que oiga (feed, mapa y visualizador). Cambia un ajuste del nodo y lo guarda. ¿Continuar?',
+    'The node will send RemoteTerm the MeshCore frames it hears (feed, map and visualizer). This changes a node setting and saves it. Continue?',
+  ],
+  panelsMissing: [
+    'Para ver los paneles de ajustes, arranca el servidor con MESHCORE_MESHTACORE_WEB_DIR apuntando a la carpeta custom_builder_web de tu copia de Meshtacore.',
+    'To show the settings panels, start the server with MESHCORE_MESHTACORE_WEB_DIR pointing at the custom_builder_web folder of your Meshtacore checkout.',
+  ],
+  clearList: ['Vaciar', 'Clear'],
   meshtasticContact: ['Contacto Meshtastic', 'Meshtastic contact'],
   meshtasticChannel: ['Canal Meshtastic', 'Meshtastic channel'],
   meshcoreChannel: ['Canal MeshCore', 'MeshCore channel'],

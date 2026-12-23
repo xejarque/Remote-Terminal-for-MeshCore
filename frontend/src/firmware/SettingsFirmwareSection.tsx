@@ -7,6 +7,7 @@ import { firmwareApi, type FirmwareCommand, type SettingValue } from './api';
 import { CommandRow } from './CommandRow';
 import { FirmwareConsole } from './FirmwareConsole';
 import { isStringKey, setLang, useLang, type Lang } from './i18n';
+import { MeshtacorePanels } from './MeshtacorePanels';
 import { MtChannelsPanel } from './MtChannelsPanel';
 
 const READ_BATCH = 40;
@@ -29,6 +30,8 @@ export function SettingsFirmwareSection({
   const [open, setOpen] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const isMeshtacore = health?.radio_firmware?.kind === 'meshtacore';
 
   useEffect(() => {
     if (!hasCli) return;
@@ -111,14 +114,18 @@ export function SettingsFirmwareSection({
       ) : (
         <>
           {capabilities.includes('mt_channels') && <MtChannelsPanel />}
-          <FirmwareConsole commands={commands} />
+          <FirmwareConsole commands={commands} extraSuggestions={suggestions} />
           <h4 className="text-sm font-semibold">{t('settings')}</h4>
-          <Input
-            aria-label={t('search')}
-            placeholder={t('search')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          {isMeshtacore ? (
+            <MeshtacorePanels onCommands={setSuggestions} />
+          ) : (
+            <Input
+              aria-label={t('search')}
+              placeholder={t('search')}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          )}
           {[...groups].map(([group, entries]) => {
             const key = `group_${group}`;
             const label = isStringKey(key) ? t(key) : group;

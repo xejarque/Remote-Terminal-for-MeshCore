@@ -12,6 +12,7 @@ from app.firmware_catalog import (
     render_write,
     reply_value,
 )
+from app.meshtacore.panels import load_panels
 from app.services.firmware_console import require_local_cli, run_commands
 from app.services.radio_runtime import radio_runtime as radio_manager
 
@@ -77,7 +78,25 @@ def _command_or_404(command_id: str) -> Command:
 @router.get("/catalog", response_model=CatalogResponse)
 async def get_catalog() -> CatalogResponse:
     require_local_cli()
-    return CatalogResponse(firmware=radio_manager.firmware_kind, commands=list(_catalog().values()))
+    kind = radio_manager.firmware_kind
+    # Meshtacore has its own panels; the typed catalog describes the MeshCore CLI.
+    commands = [] if kind == "meshtacore" else list(_catalog().values())
+    return CatalogResponse(firmware=kind, commands=commands)
+
+
+class MeshtacorePanelsResponse(BaseModel):
+    configured: bool
+    panels: list[dict]
+    commands: list[dict]
+
+
+@router.get("/meshtacore/panels", response_model=MeshtacorePanelsResponse)
+async def get_meshtacore_panels() -> MeshtacorePanelsResponse:
+    require_local_cli()
+    if radio_manager.firmware_kind != "meshtacore":
+        raise HTTPException(status_code=409, detail="The radio is not a Meshtacore node")
+    panels, commands = load_panels()
+    return MeshtacorePanelsResponse(configured=bool(panels), panels=panels, commands=commands)
 
 
 @router.post("/cli", response_model=CliResponse)

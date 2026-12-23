@@ -13,7 +13,13 @@ interface Entry {
 
 const CONFIRMATION_NEEDED = 'This command needs explicit confirmation';
 
-export function FirmwareConsole({ commands }: { commands: FirmwareCommand[] }) {
+export function FirmwareConsole({
+  commands,
+  extraSuggestions = [],
+}: {
+  commands: FirmwareCommand[];
+  extraSuggestions?: string[];
+}) {
   const { t } = useLang();
   const [history, setHistory] = useState<Entry[]>([]);
   const [loading, setLoading] = useState(false);
@@ -53,7 +59,7 @@ export function FirmwareConsole({ commands }: { commands: FirmwareCommand[] }) {
       history={history}
       loading={loading}
       onSend={send}
-      suggestions={suggestionsFor(commands)}
+      suggestions={[...suggestionsFor(commands), ...extraSuggestions]}
       title={t('console')}
       emptyText={t('consoleEmpty')}
     />

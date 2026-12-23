@@ -1,4 +1,5 @@
 import { fetchJson } from '../api';
+import type { Panel } from './meshtacoreReplies';
 
 export type Risk = 'read' | 'change' | 'danger';
 
@@ -55,6 +56,12 @@ export const firmwareApi = {
   mtChannels: () => fetchJson<MtChannel[]>('/firmware/mt-channels'),
   addMtChannel: (name: string, key?: string) =>
     post<CliResult>('/firmware/mt-channels', { name, key: key || null }),
+  meshtacorePanels: () =>
+    fetchJson<{
+      configured: boolean;
+      panels: Panel[];
+      commands: { name: string; usage?: { syntax: string }[] }[];
+    }>('/firmware/meshtacore/panels'),
   removeMtChannel: (name: string) =>
     fetchJson<CliResult>(`/firmware/mt-channels/${encodeURIComponent(name)}`, {
       method: 'DELETE',

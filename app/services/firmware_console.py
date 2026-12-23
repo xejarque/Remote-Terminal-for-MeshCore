@@ -7,6 +7,8 @@ from fastapi import HTTPException
 from app.config import settings
 from app.firmware_catalog import catalog_for, classify, normalize_line
 from app.firmware_profile import CAP_LOCAL_CLI
+from app.meshtacore.panels import classify as classify_meshtacore
+from app.meshtacore.panels import load_panels
 from app.repository import ChannelRepository
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.websocket import broadcast_event
@@ -32,7 +34,10 @@ def _check_line(line: str, *, confirm: bool) -> tuple[str, bool]:
             status_code=403,
             detail="Private key export is disabled (MESHCORE_ENABLE_LOCAL_PRIVATE_KEY_EXPORT)",
         )
-    risk, secret = classify(text, catalog_for(radio_manager.firmware_kind))
+    if radio_manager.firmware_kind == "meshtacore":
+        risk, secret = classify_meshtacore(text, load_panels()[0])
+    else:
+        risk, secret = classify(text, catalog_for(radio_manager.firmware_kind))
     if risk == "danger" and not confirm:
         raise HTTPException(status_code=409, detail="This command needs explicit confirmation")
     return text, secret
