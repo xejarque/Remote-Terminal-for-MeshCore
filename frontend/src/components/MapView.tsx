@@ -24,6 +24,8 @@ import {
 } from '../utils/visualizerUtils';
 import { getRawPacketObservationKey } from '../utils/rawPacketIdentity';
 import { useRawPackets } from '../stores/rawPacketStore';
+import { MtBadge, NetworkFilterControl } from '../firmware/NetworkControls';
+import { contactNetwork, useNetworkFilter } from '../firmware/network';
 import { cn } from '@/lib/utils';
 
 interface MapViewProps {
@@ -648,11 +650,15 @@ export function MapView({
     [sinceCutoffSec]
   );
 
+  const hasMeshtastic = useMemo(() => contacts.some((c) => c.is_meshtastic), [contacts]);
+  const { filter: networkFilter } = useNetworkFilter(hasMeshtastic);
+
   // Filter contacts for map display
   const mappableContacts = useMemo(() => {
     const isBlocked = (c: Contact) =>
       (blockedKeys?.length && blockedKeys.includes(c.public_key.toLowerCase())) ||
-      (blockedNames?.length && c.name != null && blockedNames.includes(c.name));
+      (blockedNames?.length && c.name != null && blockedNames.includes(c.name)) ||
+      (networkFilter !== 'all' && contactNetwork(c) !== networkFilter);
 
     if (showPackets && discoveryMode) {
       // Discovery mode: only show nodes that have appeared in resolved packets
@@ -677,6 +683,7 @@ export function MapView({
     discoveredKeys,
     blockedKeys,
     blockedNames,
+    networkFilter,
   ]);
 
   // Resolve a path of hop tokens to geographic waypoints (only unambiguous + has GPS)
@@ -998,6 +1005,7 @@ export function MapView({
             />{' '}
             repeater
           </span>
+          {hasMeshtastic && <NetworkFilterControl value={networkFilter} />}
           {/* "Heard since" filter. Hidden in discovery mode, which selects
               nodes by live traffic rather than by recency. */}
           {!(showPackets && discoveryMode) && (
@@ -1172,6 +1180,7 @@ export function MapView({
                         ) : (
                           displayName
                         )}
+                        {contact.is_meshtastic && <MtBadge kind="contact" />}
                       </div>
                       <div className="text-xs text-gray-500 mt-1">Last heard: {lastHeardLabel}</div>
                       <div className="text-xs text-gray-400 mt-1 font-mono">

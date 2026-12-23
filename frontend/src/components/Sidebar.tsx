@@ -35,6 +35,14 @@ import {
 } from '../utils/conversationState';
 import { isPublicChannelKey } from '../utils/publicChannel';
 import { getContactDisplayName } from '../utils/pubkey';
+import { MtBadge, NetworkFilterControl } from '../firmware/NetworkControls';
+import {
+  channelDisplayName,
+  channelNetwork,
+  contactNetwork,
+  useNetworkFilter,
+  type Network,
+} from '../firmware/network';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { ContactAvatar } from './ContactAvatar';
 import { Input } from './ui/input';
@@ -107,6 +115,7 @@ type ConversationRow = {
   notificationsEnabled: boolean;
   muted?: boolean;
   contact?: Contact;
+  network: Network;
 };
 
 type CollapseState = {
@@ -441,45 +450,61 @@ export function Sidebar({
   const query = searchQuery.toLowerCase().trim();
   const isSearching = query.length > 0;
 
-  const filteredChannels = useMemo(
+  const hasMeshtastic = useMemo(
     () =>
-      query
-        ? sortedChannels.filter(
-            (c) => c.name.toLowerCase().includes(query) || c.key.toLowerCase().startsWith(query)
-          )
-        : sortedChannels,
-    [sortedChannels, query]
+      channels.some((c) => channelNetwork(c.name) === 'mt') ||
+      contacts.some((c) => c.is_meshtastic),
+    [channels, contacts]
+  );
+  const { filter: networkFilter } = useNetworkFilter(hasMeshtastic);
+
+  const filteredChannels = useMemo(() => {
+    const visible =
+      networkFilter === 'all'
+        ? sortedChannels
+        : sortedChannels.filter((c) => channelNetwork(c.name) === networkFilter);
+    return query
+      ? visible.filter(
+          (c) => c.name.toLowerCase().includes(query) || c.key.toLowerCase().startsWith(query)
+        )
+      : visible;
+  }, [sortedChannels, query, networkFilter]);
+
+  const isContactHidden = useCallback(
+    (c: Contact) =>
+      isContactBlocked(c) || (networkFilter !== 'all' && contactNetwork(c) !== networkFilter),
+    [isContactBlocked, networkFilter]
   );
 
   const filteredNonRepeaterContacts = useMemo(() => {
-    const visible = sortedNonRepeaterContacts.filter((c) => !isContactBlocked(c));
+    const visible = sortedNonRepeaterContacts.filter((c) => !isContactHidden(c));
     return query
       ? visible.filter(
           (c) =>
             c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
         )
       : visible;
-  }, [sortedNonRepeaterContacts, query, isContactBlocked]);
+  }, [sortedNonRepeaterContacts, query, isContactHidden]);
 
   const filteredRooms = useMemo(() => {
-    const visible = sortedRooms.filter((c) => !isContactBlocked(c));
+    const visible = sortedRooms.filter((c) => !isContactHidden(c));
     return query
       ? visible.filter(
           (c) =>
             c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
         )
       : visible;
-  }, [sortedRooms, query, isContactBlocked]);
+  }, [sortedRooms, query, isContactHidden]);
 
   const filteredRepeaters = useMemo(() => {
-    const visible = sortedRepeaters.filter((c) => !isContactBlocked(c));
+    const visible = sortedRepeaters.filter((c) => !isContactHidden(c));
     return query
       ? visible.filter(
           (c) =>
             c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
         )
       : visible;
-  }, [sortedRepeaters, query, isContactBlocked]);
+  }, [sortedRepeaters, query, isContactHidden]);
 
   // Expand sections while searching; restore prior collapse state when search ends.
   useEffect(() => {
@@ -609,6 +634,7 @@ export function Sidebar({
     isMention: channel.muted ? false : hasMention('channel', channel.key),
     notificationsEnabled: isConversationNotificationsEnabled?.('channel', channel.key) ?? false,
     muted: channel.muted,
+    network: channelNetwork(channel.name),
   });
 
   const buildContactRow = (contact: Contact, keyPrefix: string): ConversationRow => ({
@@ -621,6 +647,7 @@ export function Sidebar({
     notificationsEnabled:
       isConversationNotificationsEnabled?.('contact', contact.public_key) ?? false,
     contact,
+    network: contactNetwork(contact),
   });
 
   const renderConversationRow = (row: ConversationRow) => {
@@ -658,7 +685,10 @@ export function Sidebar({
             contactType={row.contact.type}
           />
         )}
-        <span className="name flex-1 truncate text-[0.8125rem]">{row.name}</span>
+        <span className="name flex-1 truncate text-[0.8125rem]">
+          {row.type === 'channel' ? channelDisplayName(row.name) : row.name}
+        </span>
+        {row.network === 'mt' && <MtBadge kind={row.type} />}
         <span className="ml-auto flex items-center gap-1">
           {row.muted ? (
             <span aria-label="Channel muted" title="Channel muted">
@@ -941,6 +971,7 @@ export function Sidebar({
               </button>
             )}
           </div>
+          {hasMeshtastic && <NetworkFilterControl value={networkFilter} className="mt-2" />}
         </div>
 
         {/* Tools */}

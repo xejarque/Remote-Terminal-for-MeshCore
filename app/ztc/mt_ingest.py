@@ -33,14 +33,17 @@ async def on_mt_channel_message(event) -> None:
     sender_timestamp = payload.get("sender_timestamp")
     sender_name, message_text = _split_channel_sender_and_text(payload.get("text", ""))
     channel = await ChannelRepository.get_by_key(channel_key)
+    # The frame gives the hop count but not the hops: an empty path keeps the count.
+    path_len = payload.get("path_len")
+    path = "" if isinstance(path_len, int) and 0 <= path_len < 64 else None
 
     await create_fallback_channel_message(
         conversation_key=channel_key,
         message_text=message_text,
         sender_timestamp=sender_timestamp if sender_timestamp is not None else received_at,
         received_at=received_at,
-        path=payload.get("path"),
-        path_len=payload.get("path_len"),
+        path=path,
+        path_len=path_len if path is not None else None,
         txt_type=payload.get("txt_type", 0),
         sender_name=sender_name,
         channel_name=channel.name if channel else None,

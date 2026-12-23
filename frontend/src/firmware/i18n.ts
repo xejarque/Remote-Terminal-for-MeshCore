@@ -77,6 +77,8 @@ const STRINGS = {
     '¿Quitar el canal y borrar su clave del nodo?',
     'Remove the channel and delete its key from the node?',
   ],
+  mtTrace: ['Traceroute Meshtastic', 'Meshtastic traceroute'],
+  mtTraceResult: ['Ver la ruta', 'Show the route'],
   meshtasticContact: ['Contacto Meshtastic', 'Meshtastic contact'],
   meshtasticChannel: ['Canal Meshtastic', 'Meshtastic channel'],
   meshcoreChannel: ['Canal MeshCore', 'MeshCore channel'],
