@@ -125,9 +125,13 @@ export function CommandRow({
       </div>
       {help && help !== title && <p className="text-xs text-muted-foreground">{help}</p>}
       {current?.error && <p className="text-xs text-destructive">{current.error}</p>}
-      {current?.value != null && command.kind === 'report' && (
-        <pre className="whitespace-pre-wrap font-mono text-xs">{current.value}</pre>
-      )}
+      {/* Also under a setting whose field shows only part of what the node said */}
+      {current?.value != null &&
+        (command.kind === 'report' ||
+          (command.params.length === 1 &&
+            toParamValues(command, current.value)[command.params[0].key] !== current.value)) && (
+          <pre className="whitespace-pre-wrap font-mono text-xs">{current.value}</pre>
+        )}
       {reply && <pre className="whitespace-pre-wrap font-mono text-xs">{reply}</pre>}
     </div>
   );

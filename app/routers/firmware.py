@@ -144,7 +144,7 @@ async def read_settings(request: SettingsReadRequest) -> SettingsReadResponse:
         command.id: (
             SettingValue(error=reply.strip())
             if is_failure_reply(reply)
-            else SettingValue(value=reply_value(reply))
+            else SettingValue(value=reply_value(reply, command.read))
         )
         for command, reply in zip(readable, replies, strict=True)
     }

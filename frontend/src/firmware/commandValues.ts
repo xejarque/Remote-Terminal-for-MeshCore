@@ -13,7 +13,11 @@ export function toParamValues(command: FirmwareCommand, value: string): Record<s
         .toLowerCase();
       return { [param.key]: word === 'on' || word === '1' ? 'on' : word ? 'off' : '' };
     }
-    if (param.type === 'choice' || param.type === 'int' || param.type === 'number') {
+    if (param.type === 'int' || param.type === 'number') {
+      // Units and notes follow the number: "10.0%", "3200 mV", "1 (sound+vib)".
+      return { [param.key]: /^-?\d+(\.\d+)?/.exec(value.trim())?.[0] ?? '' };
+    }
+    if (param.type === 'choice') {
       return { [param.key]: value.trim().split(/[\s(]/)[0] };
     }
     return { [param.key]: value };

@@ -162,12 +162,34 @@ def render_write(command: Command, values: dict[str, Any]) -> str:
     return line.strip()
 
 
-def reply_value(reply: str) -> str:
-    """The value in a reply to a read, which the firmware writes as ``> value``."""
-    return reply.strip().removeprefix(">").strip()
+def reply_value(reply: str, read: str | None = None) -> str:
+    """The value in a reply to a read, which the firmware writes as ``> value``.
+
+    Some settings answer ``key: value`` instead, or add a note to a keyword
+    (``default (3400 mV)``); with ``read`` given, only the value is kept.
+    """
+    value = reply.strip().removeprefix(">").strip()
+    if read is None:
+        return value
+    value = value.removeprefix(f"{read.removeprefix('get ')}: ")
+    if value == "No extra SF configured":
+        return ""
+    noted = re.fullmatch(r"(default|auto|off) \(.*\)", value)
+    return noted.group(1) if noted else value
 
 
-_FAILURES = ("error", "err ", "err:", "err -", "(err", "unknown", "board not supported")
+_FAILURES = (
+    "error",
+    "err ",
+    "err:",
+    "err -",
+    "(err",
+    "unknown",
+    "board not supported",
+    # A key or command this firmware or board does not have.
+    "??",
+    "unsupported",
+)
 
 
 def is_failure_reply(reply: str) -> bool:

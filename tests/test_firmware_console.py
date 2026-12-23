@@ -9,6 +9,7 @@ from app.firmware_catalog import (
     is_failure_reply,
     load_catalog,
     render_write,
+    reply_value,
 )
 from app.repository import ChannelRepository
 from app.routers import firmware
@@ -78,6 +79,17 @@ def test_failure_replies():
     assert is_failure_reply("> unknown command")
     assert not is_failure_reply("OK")
     assert not is_failure_reply("> none")
+
+
+def test_replies_seen_on_a_t1000e():
+    """Exact replies of a ZephtaCore 1.19.1-ztc.2 companion."""
+    assert is_failure_reply("??: wifi.ssid")
+    assert is_failure_reply("unsupported (panel cannot rotate)")
+    assert reply_value("v.contact: on", "get v.contact") == "on"
+    assert reply_value("autoshutdown: 3200 mV", "get autoshutdown") == "3200 mV"
+    assert reply_value("v.batteryalert: default (3400 mV)", "get v.batteryalert") == "default"
+    assert reply_value("> No extra SF configured", "get extra.sf") == ""
+    assert reply_value("> Xavi (T1K)", "get name") == "Xavi (T1K)"
 
 
 async def test_cli_frame_round_trip(test_db):
