@@ -15,7 +15,9 @@ from app.models import Channel, ChannelDetail, ChannelMessageCounts, ChannelTopS
 from app.packet_processor import create_message_from_decrypted
 from app.region_scope import UNSCOPED_OVERRIDE_MARKER, is_unscoped, normalize_region_scope
 from app.repository import ChannelRepository, MessageRepository, RawPacketRepository
+from app.services.radio_runtime import radio_runtime as radio_manager
 from app.websocket import broadcast_event, broadcast_success
+from app.ztc.channels import is_mt_channel_name
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/channels", tags=["channels"])
@@ -23,6 +25,15 @@ router = APIRouter(prefix="/channels", tags=["channels"])
 
 def _broadcast_channel_update(channel: Channel) -> None:
     broadcast_event("channel", channel.model_dump())
+
+
+def _needs_firmware_command(channel_name: str, channel_key: str) -> bool:
+    """A ``#mt-`` channel can only be created on a ZephtaCore radio by its CLI."""
+    return (
+        radio_manager.firmware_kind == "zephtacore"
+        and is_mt_channel_name(channel_name)
+        and radio_manager.pinned_channel_slot(channel_key) is None
+    )
 
 
 class CreateChannelRequest(BaseModel):
@@ -238,6 +249,12 @@ async def create_channel(request: CreateChannelRequest) -> Channel:
     requested_name = request.name
     key_hex, channel_name, is_hashtag = _derive_channel_identity(requested_name, request.key)
 
+    if _needs_firmware_command(channel_name, key_hex):
+        raise HTTPException(
+            status_code=422,
+            detail="Add Meshtastic channels with 'mt.channel.add' from the firmware settings",
+        )
+
     logger.info("Creating channel %s: %s (hashtag=%s)", key_hex, channel_name, is_hashtag)
 
     # Store in database only - radio sync happens at send time
@@ -276,6 +293,9 @@ async def bulk_create_hashtag_channels(
             continue
 
         key_hex, channel_name, is_hashtag = _derive_channel_identity(normalized_name)
+        if _needs_firmware_command(channel_name, key_hex):
+            invalid_names.append(raw_name)
+            continue
         existing = await ChannelRepository.get_by_key(key_hex)
         if existing is not None:
             existing_count += 1
@@ -412,6 +432,15 @@ async def delete_channel(key: str) -> dict:
     if is_public_channel_key(key):
         raise HTTPException(
             status_code=400, detail="The canonical Public channel cannot be deleted"
+        )
+
+    if radio_manager.pinned_channel_slot(key) is not None:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This is a Meshtastic channel stored on the radio. Remove it with "
+                "'mt.channel.remove' from the firmware settings first."
+            ),
         )
 
     logger.info("Deleting channel %s from database", key)

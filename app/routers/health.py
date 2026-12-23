@@ -21,6 +21,11 @@ class RadioDeviceInfoResponse(BaseModel):
     max_channels: int | None = None
 
 
+class RadioFirmwareResponse(BaseModel):
+    kind: Literal["meshcore", "zephtacore", "meshtacore"]
+    capabilities: list[str] = Field(default_factory=list)
+
+
 class AppInfoResponse(BaseModel):
     version: str
     commit_hash: str | None = None
@@ -65,6 +70,7 @@ class HealthResponse(BaseModel):
     connection_info: str | None
     app_info: AppInfoResponse | None = None
     radio_device_info: RadioDeviceInfoResponse | None = None
+    radio_firmware: RadioFirmwareResponse | None = None
     radio_stats: RadioStatsSnapshot | None = None
     database_size_mb: float
     oldest_undecrypted_timestamp: int | None
@@ -135,6 +141,7 @@ async def build_health_data(radio_connected: bool, connection_info: str | None) 
     else:
         radio_state = "disconnected"
 
+    radio_firmware = None
     radio_device_info = None
     device_info_loaded = getattr(radio_manager, "device_info_loaded", False)
     if radio_connected and device_info_loaded:
@@ -147,6 +154,12 @@ async def build_health_data(radio_connected: bool, connection_info: str | None) 
             "max_contacts": getattr(radio_manager, "max_contacts", None),
             "max_channels": getattr(radio_manager, "max_channels", None),
         }
+        firmware_kind = getattr(radio_manager, "firmware_kind", None)
+        if isinstance(firmware_kind, str):
+            radio_firmware = {
+                "kind": firmware_kind,
+                "capabilities": radio_manager.firmware_capabilities,
+            }
 
     # Local radio stats from the 60s background sampler
     raw_stats = get_latest_radio_stats()
@@ -183,6 +196,7 @@ async def build_health_data(radio_connected: bool, connection_info: str | None) 
             "commit_hash": app_build_info.commit_hash,
         },
         "radio_device_info": radio_device_info,
+        "radio_firmware": radio_firmware,
         "radio_stats": radio_stats,
         "database_size_mb": db_size_mb,
         "oldest_undecrypted_timestamp": oldest_ts,

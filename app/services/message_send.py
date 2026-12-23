@@ -28,6 +28,7 @@ from app.services.messages import (
     create_outgoing_direct_message,
     increment_ack_and_broadcast,
 )
+from app.ztc.channels import is_mt_channel_name, plan_safe_send_slot
 
 logger = logging.getLogger(__name__)
 
@@ -136,6 +137,11 @@ async def release_outgoing_sender_timestamp(
         reserved.discard(sender_timestamp)
         if not reserved:
             _pending_outgoing_timestamp_reservations.pop(reservation_key, None)
+
+
+def _is_bridged_channel(radio_manager, channel) -> bool:
+    """Whether sends on this channel leave the radio as Meshtastic packets."""
+    return radio_manager.firmware_kind == "zephtacore" and is_mt_channel_name(channel.name)
 
 
 async def send_channel_message_with_effective_scope(
@@ -253,8 +259,11 @@ async def send_channel_message_with_effective_scope(
                     ),
                 )
 
-        channel_slot, needs_configure, evicted_channel_key = radio_manager.plan_channel_send_slot(
-            channel_key,
+        channel_slot, needs_configure, evicted_channel_key = await plan_safe_send_slot(
+            mc,
+            radio_manager,
+            channel_name=channel.name,
+            channel_key=channel_key,
             preferred_slot=temp_radio_slot,
         )
         if needs_configure:
@@ -503,18 +512,19 @@ async def _retry_direct_message_until_acked(
         try:
             async with radio_manager.radio_operation("retry_direct_message") as mc:
                 contact_data = contact.to_radio_dict()
-                add_result = await mc.commands.add_contact(contact_data)
-                if add_result.type == EventType.ERROR:
-                    logger.warning(
-                        "Failed to reload contact %s on radio before DM retry: %s",
-                        contact.public_key[:12],
-                        add_result.payload,
-                    )
+                if not contact.is_meshtastic:
+                    add_result = await mc.commands.add_contact(contact_data)
+                    if add_result.type == EventType.ERROR:
+                        logger.warning(
+                            "Failed to reload contact %s on radio before DM retry: %s",
+                            contact.public_key[:12],
+                            add_result.payload,
+                        )
                 cached_contact = mc.get_contact_by_key_prefix(contact.public_key[:12])
                 if not cached_contact:
                     cached_contact = contact_data
 
-                if attempt == DM_SEND_MAX_ATTEMPTS - 1:
+                if attempt == DM_SEND_MAX_ATTEMPTS - 1 and not contact.is_meshtastic:
                     reset_result = await mc.commands.reset_path(contact.public_key)
                     if reset_result is None:
                         logger.warning(
@@ -631,10 +641,13 @@ async def send_direct_message_to_contact(
     result = None
     try:
         async with radio_manager.radio_operation("send_direct_message") as mc:
-            logger.debug("Ensuring contact %s is on radio before sending", contact.public_key[:12])
-            add_result = await mc.commands.add_contact(contact_data)
-            if add_result.type == EventType.ERROR:
-                logger.warning("Failed to add contact to radio: %s", add_result.payload)
+            if not contact.is_meshtastic:
+                logger.debug(
+                    "Ensuring contact %s is on radio before sending", contact.public_key[:12]
+                )
+                add_result = await mc.commands.add_contact(contact_data)
+                if add_result.type == EventType.ERROR:
+                    logger.warning("Failed to add contact to radio: %s", add_result.payload)
 
             cached_contact = mc.get_contact_by_key_prefix(contact.public_key[:12])
             if not cached_contact:
@@ -927,7 +940,8 @@ async def send_channel_message_to_channel(
     # Spawn echo watchdog if auto-resend is enabled
     try:
         settings = await AppSettingsRepository.get()
-        if settings.auto_resend_channel:
+        # A Meshtastic resend is a new packet, so it would duplicate the text.
+        if settings.auto_resend_channel and not _is_bridged_channel(radio_manager, channel):
             asyncio.create_task(
                 _channel_echo_watchdog(
                     message_id=outgoing_message.id,
@@ -962,6 +976,12 @@ async def resend_channel_message_record(
             status_code=400,
             detail=f"Invalid channel key format: {message.conversation_key}",
         ) from None
+
+    if not new_timestamp and _is_bridged_channel(radio_manager, channel):
+        raise HTTPException(
+            status_code=422,
+            detail="A byte-perfect resend is not possible on a Meshtastic channel",
+        )
 
     sent_at: int | None = None
     sender_timestamp = message.sender_timestamp

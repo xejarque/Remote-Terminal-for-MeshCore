@@ -68,8 +68,17 @@ async def _resolve_contact_or_404(
     return contact
 
 
+def _reject_meshtastic(contact: Contact, action: str) -> None:
+    """Refuse MeshCore-only operations on a Meshtastic contact."""
+    if contact.is_meshtastic:
+        raise HTTPException(
+            status_code=422, detail=f"{action} is not available for Meshtastic contacts"
+        )
+
+
 async def _ensure_on_radio(mc, contact: Contact) -> None:
     """Add a contact to the radio for routing, raising 422 on failure."""
+    _reject_meshtastic(contact, "This operation")
     add_result = await mc.commands.add_contact(contact.to_radio_dict())
     if add_result is not None and add_result.type == EventType.ERROR:
         raise HTTPException(
@@ -79,7 +88,7 @@ async def _ensure_on_radio(mc, contact: Contact) -> None:
 
 async def _best_effort_push_contact_to_radio(contact: Contact, operation_name: str) -> None:
     """Best-effort push the current effective route to the radio when connected."""
-    if not radio_manager.is_connected:
+    if contact.is_meshtastic or not radio_manager.is_connected:
         return
 
     try:
@@ -577,6 +586,7 @@ async def set_contact_routing_override(
 ) -> dict:
     """Set, force, or clear an explicit routing override for a contact."""
     contact = await _resolve_contact_or_404(public_key)
+    _reject_meshtastic(contact, "A routing override")
 
     route_text = request.route.strip()
     if route_text == "":

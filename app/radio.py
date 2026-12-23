@@ -11,6 +11,7 @@ from meshcore import MeshCore
 from serial.serialutil import SerialException
 
 from app.config import settings
+from app.firmware_profile import FirmwareKind, detect_firmware_kind, firmware_capabilities
 from app.keystore import clear_keys
 
 logger = logging.getLogger(__name__)
@@ -180,6 +181,47 @@ class RadioManager:
         self._channel_slot_by_key: OrderedDict[str, int] = OrderedDict()
         self._channel_key_by_slot: dict[int, str] = {}
         self._pending_message_channel_key_by_slot: dict[int, str] = {}
+        # Slots the app must never clear, evict or overwrite (ZephtaCore #mt-).
+        self._pinned_slot_by_key: dict[str, int] = {}
+        # Set by a driver that knows its firmware without a version string.
+        self.firmware_kind_override: FirmwareKind | None = None
+
+    @property
+    def firmware_kind(self) -> FirmwareKind:
+        return self.firmware_kind_override or detect_firmware_kind(self.firmware_version)
+
+    @property
+    def firmware_capabilities(self) -> list[str]:
+        return firmware_capabilities(self.firmware_kind, self.firmware_ver_code)
+
+    def pinned_channel_slot(self, channel_key: str) -> int | None:
+        return self._pinned_slot_by_key.get(channel_key.upper())
+
+    def pinned_channel_key_for_slot(self, slot: int) -> str | None:
+        return next((k for k, s in self._pinned_slot_by_key.items() if s == slot), None)
+
+    def pin_channel_slot(self, channel_key: str, slot: int) -> None:
+        """Reserve a radio slot for a channel and drop any cached use of it."""
+        normalized_key = channel_key.upper()
+        self.invalidate_cached_channel_slot(normalized_key)
+        displaced_key = self._channel_key_by_slot.get(slot)
+        if displaced_key is not None:
+            self.invalidate_cached_channel_slot(displaced_key)
+        for key, pinned in list(self._pinned_slot_by_key.items()):
+            if pinned == slot:
+                del self._pinned_slot_by_key[key]
+        self._pinned_slot_by_key[normalized_key] = slot
+
+    def replace_pinned_channel_slots(self, slots: dict[str, int], *, complete: bool) -> None:
+        """Adopt the result of a slot scan.
+
+        An incomplete scan (some slot could not be read) only adds pins, so a
+        transient read error never unprotects a slot.
+        """
+        if complete:
+            self._pinned_slot_by_key = {}
+        for channel_key, slot in slots.items():
+            self.pin_channel_slot(channel_key, slot)
 
     async def _acquire_operation_lock(
         self,
@@ -226,6 +268,7 @@ class RadioManager:
         self.path_hash_mode_supported = False
         self.reset_channel_send_cache()
         self.clear_pending_message_channel_slots()
+        self._pinned_slot_by_key.clear()
 
     @asynccontextmanager
     async def radio_operation(
@@ -318,7 +361,7 @@ class RadioManager:
     def get_channel_send_cache_capacity(self) -> int:
         """Return the app-managed channel cache capacity for the current session."""
         try:
-            return max(1, int(self.max_channels))
+            return max(1, int(self.max_channels) - len(self._pinned_slot_by_key))
         except (TypeError, ValueError):
             return 1
 
@@ -336,10 +379,14 @@ class RadioManager:
 
         Returns `(slot, needs_configure, evicted_channel_key)`.
         """
-        if not self.channel_slot_reuse_enabled():
-            return preferred_slot, True, None
-
         normalized_key = channel_key.upper()
+        pinned_slot = self._pinned_slot_by_key.get(normalized_key)
+        if pinned_slot is not None:
+            return pinned_slot, False, None
+
+        if not self.channel_slot_reuse_enabled():
+            return self._first_unpinned_slot(preferred_slot), True, None
+
         cached_slot = self._channel_slot_by_key.get(normalized_key)
         if cached_slot is not None:
             return cached_slot, False, None
@@ -358,6 +405,8 @@ class RadioManager:
             return
 
         normalized_key = channel_key.upper()
+        if normalized_key in self._pinned_slot_by_key or slot in self._pinned_slot_by_key.values():
+            return
         previous_slot = self._channel_slot_by_key.pop(normalized_key, None)
         if previous_slot is not None and previous_slot != slot:
             self._channel_key_by_slot.pop(previous_slot, None)
@@ -396,14 +445,30 @@ class RadioManager:
 
     def _find_first_free_channel_slot(self, capacity: int, preferred_slot: int) -> int:
         """Pick the first unclaimed app-managed slot, preferring the requested slot."""
-        if preferred_slot < capacity and preferred_slot not in self._channel_key_by_slot:
+        total = capacity + len(self._pinned_slot_by_key)
+        taken = set(self._channel_key_by_slot) | set(self._pinned_slot_by_key.values())
+        if preferred_slot < total and preferred_slot not in taken:
             return preferred_slot
 
-        for slot in range(capacity):
-            if slot not in self._channel_key_by_slot:
+        for slot in range(total):
+            if slot not in taken:
                 return slot
 
-        return preferred_slot
+        return self._first_unpinned_slot(preferred_slot)
+
+    def _first_unpinned_slot(self, preferred_slot: int) -> int:
+        """Return ``preferred_slot``, or the first slot that is not pinned."""
+        pinned = set(self._pinned_slot_by_key.values())
+        if preferred_slot not in pinned:
+            return preferred_slot
+        return next(
+            (
+                s
+                for s in range(self.get_channel_send_cache_capacity() + len(pinned))
+                if s not in pinned
+            ),
+            preferred_slot,
+        )
 
     @property
     def meshcore(self) -> MeshCore | None:
