@@ -10,6 +10,7 @@ from app.repository import (
     ContactRepository,
 )
 from app.services import dm_ack_tracker
+from app.services.bbs import divert_bbs_line
 from app.services.contact_reconciliation import (
     promote_prefix_contacts_for_contact,
     record_contact_name_and_reconcile,
@@ -77,6 +78,8 @@ async def on_contact_message(event: "Event") -> None:
         contact_repository=ContactRepository,
         log=logger,
     )
+    if divert_bbs_line(context.conversation_key, payload.get("text", "")):
+        return
     if context.skip_storage:
         logger.debug(
             "Skipping message from repeater %s (not stored in chat history)",

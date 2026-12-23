@@ -11,6 +11,7 @@ from app.repository import (
     MessageRepository,
     RawPacketRepository,
 )
+from app.services.bbs import divert_bbs_line
 from app.services.contact_reconciliation import claim_prefix_messages_for_contact
 from app.services.messages import (
     BroadcastFn,
@@ -295,6 +296,9 @@ async def ingest_decrypted_direct_message(
 ) -> Message | None:
     conversation_key = their_public_key.lower()
 
+    if divert_bbs_line(conversation_key, decrypted.message, outgoing=outgoing):
+        return None
+
     if not outgoing and decrypted.txt_type == 1:
         logger.debug(
             "Skipping CLI response from %s (txt_type=1): %s",
@@ -383,6 +387,8 @@ async def ingest_fallback_direct_message(
     broadcast_fn: BroadcastFn,
     update_last_contacted_key: str | None = None,
 ) -> Message | None:
+    if divert_bbs_line(conversation_key, text):
+        return None
     return await _store_direct_message(
         packet_id=None,
         conversation_key=conversation_key,
