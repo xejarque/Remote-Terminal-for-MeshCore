@@ -69,9 +69,12 @@ scripts/firmware/sync_bbs_core.sh ../zephbbs-app
 Exporta, compara y restaura solo lo que marques, en el nodo local o en uno remoto.
 Usa el formato `zephtacore-node-backup` v1: aquí se leen las copias del flasher
 web; el flasher solo lee las de aquí si son de un repetidor o sala y llevan la
-clave privada (exportación con secretos por USB).
+clave privada (exportación con secretos del nodo local).
 
-- Contraseñas y clave privada quedan fuera salvo que las pidas.
+- Contraseñas y clave privada quedan fuera salvo que las pidas. La clave privada
+  del nodo local requiere además `MESHCORE_ENABLE_LOCAL_PRIVATE_KEY_EXPORT=true`,
+  igual que el resto de RemoteTerm; con esa opción apagada, la consola tampoco la
+  muestra.
 - Las regiones y la identidad del nodo no se restauran desde aquí: usa el flasher.
 - Por radio es lento (un comando por ajuste) y el nodo remoto no entrega su clave
   privada.

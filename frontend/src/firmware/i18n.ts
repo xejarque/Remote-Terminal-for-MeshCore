@@ -151,8 +151,8 @@ const STRINGS = {
     'The file will let anyone impersonate and administer the node. Export with secrets?',
   ],
   backupNoKey: [
-    'El nodo no ha entregado su clave privada: la copia no la incluye.',
-    'The node did not give its private key: the backup does not include it.',
+    'La copia no incluye la clave privada. En el nodo local requiere MESHCORE_ENABLE_LOCAL_PRIVATE_KEY_EXPORT=true; un nodo remoto no la entrega.',
+    'The backup lacks the private key. The local node needs MESHCORE_ENABLE_LOCAL_PRIVATE_KEY_EXPORT=true; a remote node never gives it.',
   ],
   backupExport: ['Exportar', 'Export'],
   backupCompare: ['Comparar con un fichero', 'Compare with a file'],

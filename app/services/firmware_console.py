@@ -29,7 +29,10 @@ def _check_line(line: str, *, confirm: bool) -> tuple[str, bool]:
     text = normalize_line(line)
     if not text or any(ord(c) < 32 for c in text):
         raise HTTPException(status_code=422, detail="The command must be a single non-empty line")
-    if text.startswith("get prv.key") and not settings.enable_local_private_key_export:
+    if (
+        " ".join(text.split()).startswith("get prv.key")
+        and not settings.enable_local_private_key_export
+    ):
         raise HTTPException(
             status_code=403,
             detail="Private key export is disabled (MESHCORE_ENABLE_LOCAL_PRIVATE_KEY_EXPORT)",
