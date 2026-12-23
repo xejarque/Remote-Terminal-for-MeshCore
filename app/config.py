@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     tcp_port: int = 5000
     ble_address: str = ""
     ble_pin: str = ""
+    # Which client protocol the node speaks. "auto" tries MeshCore first on serial
+    # and picks Meshtastic (Meshtacore) over TCP on port 4403.
+    radio_protocol: Literal["auto", "meshcore", "meshtastic"] = "auto"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     database_path: str = "data/meshcore.db"
     disable_bots: bool = False

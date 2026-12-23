@@ -6,6 +6,7 @@ import re
 from collections import OrderedDict
 from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
+from typing import cast
 
 from meshcore import MeshCore
 from serial.serialutil import SerialException
@@ -13,8 +14,12 @@ from serial.serialutil import SerialException
 from app.config import settings
 from app.firmware_profile import FirmwareKind, detect_firmware_kind, firmware_capabilities
 from app.keystore import clear_keys
+from app.meshtacore.radio import MeshtacoreRadio
+from app.meshtacore.transport import TCP_PORT as MESHTASTIC_TCP_PORT
+from app.meshtacore.transport import BleTransport, SerialTransport, TcpTransport
 
 logger = logging.getLogger(__name__)
+
 MAX_FRONTEND_RECONNECT_ERROR_BROADCASTS = 3
 _SERIAL_PORT_ERROR_RE = re.compile(r"could not open port (?P<port>.+?):")
 
@@ -269,6 +274,7 @@ class RadioManager:
         self.reset_channel_send_cache()
         self.clear_pending_message_channel_slots()
         self._pinned_slot_by_key.clear()
+        self.firmware_kind_override = None
 
     @asynccontextmanager
     async def radio_operation(
@@ -550,12 +556,61 @@ class RadioManager:
             await self.disconnect()
 
         connection_type = settings.connection_type
-        if connection_type == "tcp":
+        if settings.radio_protocol == "meshtastic" or (
+            settings.radio_protocol == "auto"
+            and connection_type == "tcp"
+            and settings.tcp_port == MESHTASTIC_TCP_PORT
+        ):
+            await self._connect_meshtacore()
+        elif connection_type == "tcp":
             await self._connect_tcp()
         elif connection_type == "ble":
             await self._connect_ble()
         else:
             await self._connect_serial()
+
+    async def _connect_meshtacore(self, serial_port: str | None = None) -> None:
+        """Connect to a node that speaks the Meshtastic client protocol."""
+        connection_type = settings.connection_type
+        if connection_type == "tcp":
+            port = settings.tcp_port
+            if "tcp_port" not in settings.model_fields_set:
+                port = MESHTASTIC_TCP_PORT
+            await self._adopt_meshtacore(
+                MeshtacoreRadio(TcpTransport(settings.tcp_host, port)),
+                f"TCP: {settings.tcp_host}:{port}",
+            )
+            return
+        if connection_type == "ble":
+            await self._adopt_meshtacore(
+                MeshtacoreRadio(BleTransport(settings.ble_address, settings.ble_pin)),
+                f"BLE: {settings.ble_address}",
+            )
+            return
+
+        ports = [serial_port or settings.serial_port]
+        if not ports[0]:
+            ports = detect_serial_devices()
+        error: Exception = RuntimeError("No Meshtacore node found on any serial port")
+        for port_name in ports:
+            radio = MeshtacoreRadio(SerialTransport(port_name, settings.serial_baudrate))
+            try:
+                await self._adopt_meshtacore(radio, f"Serial: {port_name}")
+                return
+            except Exception as exc:
+                logger.debug("No Meshtastic-protocol node on %s: %s", port_name, exc)
+                error = exc
+        raise error
+
+    async def _adopt_meshtacore(self, radio: MeshtacoreRadio, connection_info: str) -> None:
+        await radio.connect()
+        # The driver implements the part of the MeshCore interface the app uses.
+        self._meshcore = cast(MeshCore, radio)
+        self.firmware_kind_override = "meshtacore"
+        self._connection_info = connection_info
+        self._last_connected = True
+        self._setup_complete = False
+        logger.info("Connected to a Meshtacore node (%s)", connection_info)
 
     async def _connect_serial(self) -> None:
         """Connect to the radio over serial."""
@@ -565,6 +620,12 @@ class RadioManager:
         if not port:
             logger.info("No serial port specified, auto-detecting...")
             port = await find_radio_port(settings.serial_baudrate)
+            if not port and settings.radio_protocol == "auto":
+                try:
+                    await self._connect_meshtacore()
+                    return
+                except Exception as exc:
+                    logger.debug("Meshtastic protocol probe failed: %s", exc)
             if not port:
                 raise RuntimeError("No MeshCore radio found. Please specify MESHCORE_SERIAL_PORT.")
 
@@ -579,6 +640,21 @@ class RadioManager:
             auto_reconnect=True,
             max_reconnect_attempts=10,
         )
+        if settings.radio_protocol == "auto" and (
+            self._meshcore is None or not self._meshcore.self_info
+        ):
+            # No MeshCore answer: the node may speak the Meshtastic protocol.
+            silent, self._meshcore = self._meshcore, None
+            if silent is not None:
+                await self._disable_meshcore_auto_reconnect(silent)
+                await silent.disconnect()
+            try:
+                await self._connect_meshtacore(port)
+                return
+            except Exception as exc:
+                raise RuntimeError(
+                    f"No MeshCore or Meshtacore node answered on {port}: {exc}"
+                ) from exc
         self._connection_info = f"Serial: {port}"
         self._last_connected = True
         self._setup_complete = False

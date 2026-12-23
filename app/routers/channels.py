@@ -438,8 +438,8 @@ async def delete_channel(key: str) -> dict:
         raise HTTPException(
             status_code=409,
             detail=(
-                "This is a Meshtastic channel stored on the radio. Remove it with "
-                "'mt.channel.remove' from the firmware settings first."
+                "This channel is stored on the radio. Remove it from the radio first "
+                "(on ZephtaCore: 'mt.channel.remove' in the firmware settings)."
             ),
         )
 

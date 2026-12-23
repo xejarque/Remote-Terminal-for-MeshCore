@@ -1,9 +1,9 @@
-"""Live Meshtastic channel texts from a ZephtaCore companion.
+"""Live channel texts that only arrive as companion channel messages.
 
 MeshCore channel messages reach RemoteTerm through the RF log, but ZephtaCore
 does not log the Meshtastic frames it bridges: their text only arrives as a
 companion channel message. This handles exactly the pinned slots, so MeshCore
-channels keep their single ingest path.
+channels keep their single ingest path. A Meshtacore node pins every channel.
 """
 
 import logging

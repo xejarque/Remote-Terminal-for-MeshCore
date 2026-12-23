@@ -2,6 +2,9 @@ import asyncio
 import logging
 from datetime import UTC, datetime
 
+from app.meshtacore.radio import MeshtacoreRadio
+from app.meshtacore.setup import run_meshtacore_setup
+
 logger = logging.getLogger(__name__)
 
 POST_CONNECT_SETUP_TIMEOUT_SECONDS = 300
@@ -34,6 +37,10 @@ async def run_post_connect_setup(radio_manager) -> None:
         start_periodic_advert,
         start_periodic_sync,
         start_telemetry_collect,
+        stop_message_polling,
+        stop_periodic_advert,
+        stop_periodic_sync,
+        stop_telemetry_collect,
         sync_and_offload_all,
         sync_radio_time,
     )
@@ -43,6 +50,20 @@ async def run_post_connect_setup(radio_manager) -> None:
 
     if radio_manager._setup_lock is None:
         radio_manager._setup_lock = asyncio.Lock()
+
+    if isinstance(radio_manager.meshcore, MeshtacoreRadio):
+        # A node that keeps its own database: import from it, never offload it, and
+        # run none of the MeshCore background tasks.
+        await stop_message_polling()
+        await stop_periodic_advert()
+        await stop_periodic_sync()
+        await stop_telemetry_collect()
+        async with radio_manager._setup_lock:
+            await asyncio.wait_for(
+                run_meshtacore_setup(radio_manager), timeout=POST_CONNECT_SETUP_TIMEOUT_SECONDS
+            )
+        logger.info("Post-connect setup complete")
+        return
 
     async def _setup_body() -> None:
         if not radio_manager.meshcore:

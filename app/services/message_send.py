@@ -140,7 +140,9 @@ async def release_outgoing_sender_timestamp(
 
 
 def _is_bridged_channel(radio_manager, channel) -> bool:
-    """Whether sends on this channel leave the radio as Meshtastic packets."""
+    """Whether the firmware builds the packet itself, so it cannot be resent byte for byte."""
+    if radio_manager.firmware_kind == "meshtacore":
+        return True
     return radio_manager.firmware_kind == "zephtacore" and is_mt_channel_name(channel.name)
 
 
@@ -723,7 +725,8 @@ async def send_direct_message_to_contact(
         message.acked = ack_count
         return message
 
-    if DM_SEND_MAX_ATTEMPTS > 1 and ack_code:
+    # Meshtacore retransmits on its own; sending again would deliver a second copy.
+    if DM_SEND_MAX_ATTEMPTS > 1 and ack_code and radio_manager.firmware_kind != "meshtacore":
         retry_task_scheduler(
             _retry_direct_message_until_acked(
                 contact=contact,

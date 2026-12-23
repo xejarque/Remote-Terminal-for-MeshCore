@@ -66,6 +66,15 @@ async def plan_safe_send_slot(
     read before it is overwritten, in case a Meshtastic channel appeared there
     since the last scan.
     """
+    if radio_manager.firmware_kind == "meshtacore":
+        # Meshtacore channels are the node's own configuration; never write one.
+        pinned = radio_manager.pinned_channel_slot(channel_key)
+        if pinned is None:
+            raise HTTPException(
+                status_code=422, detail=f"{channel_name} is not configured on this node"
+            )
+        return pinned, False, None
+
     zephtacore = radio_manager.firmware_kind == "zephtacore"
 
     if (

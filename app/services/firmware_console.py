@@ -43,7 +43,7 @@ async def _execute(mc, line: str) -> str:
         if radio_manager.firmware_kind == "meshtacore":
             return await mc.run_console_command(line)
         return await run_companion_cli(mc, line)
-    except CliUnavailableError as exc:
+    except (CliUnavailableError, ConnectionError) as exc:
         raise HTTPException(status_code=504, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
