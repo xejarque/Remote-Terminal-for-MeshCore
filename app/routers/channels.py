@@ -11,6 +11,7 @@ from app.channel_constants import (
     is_public_channel_name,
 )
 from app.decoder import parse_packet, try_decrypt_packet_with_channel_key
+from app.keep_radio import remove_channel_from_radio, store_channel_on_radio
 from app.models import Channel, ChannelDetail, ChannelMessageCounts, ChannelTopSender
 from app.packet_processor import create_message_from_decrypted
 from app.region_scope import UNSCOPED_OVERRIDE_MARKER, is_unscoped, normalize_region_scope
@@ -265,6 +266,12 @@ async def create_channel(request: CreateChannelRequest) -> Channel:
         on_radio=False,
     )
 
+    # Radios that keep their state get the channel now, not at send time.
+    if await store_channel_on_radio(key_hex, channel_name):
+        await ChannelRepository.upsert(
+            key=key_hex, name=channel_name, is_hashtag=is_hashtag, on_radio=True
+        )
+
     stored = await ChannelRepository.get_by_key(key_hex)
     if stored is None:
         raise HTTPException(status_code=500, detail="Channel was created but could not be reloaded")
@@ -434,7 +441,10 @@ async def delete_channel(key: str) -> dict:
             status_code=400, detail="The canonical Public channel cannot be deleted"
         )
 
-    if radio_manager.pinned_channel_slot(key) is not None:
+    channel = await ChannelRepository.get_by_key(key)
+    removed = channel is not None and await remove_channel_from_radio(key, channel.name)
+
+    if not removed and radio_manager.pinned_channel_slot(key) is not None:
         raise HTTPException(
             status_code=409,
             detail=(

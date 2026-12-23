@@ -64,6 +64,8 @@ def _changes_channels(line: str) -> bool:
 
 async def _release_cached_channel_slots(mc) -> None:
     """Free the slots the send cache filled, so the firmware can place a channel."""
+    if settings.keep_radio_state:
+        return  # Those slots are the radio's channels now.
     for _key, slot in radio_manager.get_channel_send_cache_snapshot():
         await mc.commands.set_channel(channel_idx=slot, channel_name="", channel_secret=bytes(16))
     radio_manager.reset_channel_send_cache()

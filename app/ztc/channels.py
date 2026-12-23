@@ -92,6 +92,17 @@ async def plan_safe_send_slot(
                 ),
             )
 
+    from app.keep_radio import find_slot, keep_radio_state
+
+    if keep_radio_state():
+        resident = radio_manager.pinned_channel_slot(channel_key)
+        if resident is None:
+            resident = radio_manager.get_cached_channel_slot(channel_key)
+        if resident is not None:
+            return resident, False, None
+        slot, needs_configure = await find_slot(mc, radio_manager, channel_key, channel_name)
+        return slot, needs_configure, None
+
     for _ in range(radio_manager.max_channels + 1):
         slot, needs_configure, evicted = radio_manager.plan_channel_send_slot(
             channel_key,

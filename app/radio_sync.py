@@ -270,6 +270,9 @@ def _compute_radio_contact_limits(max_contacts: int) -> tuple[int, int]:
 
 async def should_run_full_periodic_sync(mc: MeshCore) -> bool:
     """Check current radio occupancy and decide whether to offload/reload."""
+    if settings.keep_radio_state:
+        return False
+
     app_settings = await AppSettingsRepository.get()
     capacity = _effective_radio_capacity(app_settings.max_radio_contacts)
     refill_target, full_sync_trigger = _compute_radio_contact_limits(capacity)
@@ -324,7 +327,8 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
 
             # A ZephtaCore Meshtastic slot: emptying it would delete the channel
             # and its key, so it is imported and left where it is.
-            keep_on_radio = is_mt_channel_name(result.payload.get("channel_name"))
+            is_mt = is_mt_channel_name(result.payload.get("channel_name"))
+            keep_on_radio = is_mt or settings.keep_radio_state
 
             key_hex = await upsert_channel_from_radio_slot(
                 result.payload,
@@ -336,6 +340,8 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
             if keep_on_radio:
                 pinned[key_hex] = idx
                 radio_manager.pin_channel_slot(key_hex, idx)
+                if not is_mt:
+                    radio_manager.remember_pending_message_channel_slot(key_hex, idx)
                 synced += 1
                 continue
 
@@ -479,7 +485,8 @@ async def ensure_default_channels() -> None:
 
 async def sync_and_offload_all(mc: MeshCore) -> dict:
     """Run fast startup sync, then background contact reconcile."""
-    autoevict_requested = settings.load_with_autoevict
+    # A radio that keeps its state is never evicted from, nor bulk-loaded.
+    autoevict_requested = settings.load_with_autoevict and not settings.keep_radio_state
     autoevict = False
 
     if autoevict_requested and radio_manager.firmware_kind == "zephtacore":
@@ -520,16 +527,17 @@ async def sync_and_offload_all(mc: MeshCore) -> dict:
             "See 'Contact Loading Issues' in the Advanced Setup documentation.",
         )
 
-    start_background_contact_reconciliation(
-        initial_radio_contacts=contacts_result.get("radio_contacts", {}),
-        expected_mc=mc,
-        autoevict=autoevict,
-    )
+    if not settings.keep_radio_state:
+        start_background_contact_reconciliation(
+            initial_radio_contacts=contacts_result.get("radio_contacts", {}),
+            expected_mc=mc,
+            autoevict=autoevict,
+        )
 
     return {
         "contacts": contacts_result,
         "channels": channels_result,
-        "contact_reconcile_started": True,
+        "contact_reconcile_started": not settings.keep_radio_state,
     }
 
 

@@ -217,6 +217,12 @@ class RadioManager:
                 del self._pinned_slot_by_key[key]
         self._pinned_slot_by_key[normalized_key] = slot
 
+    def unpin_channel_slot(self, channel_key: str) -> None:
+        """Forget a channel that was removed from the radio on purpose."""
+        normalized_key = channel_key.upper()
+        self._pinned_slot_by_key.pop(normalized_key, None)
+        self.invalidate_cached_channel_slot(normalized_key)
+
     def replace_pinned_channel_slots(self, slots: dict[str, int], *, complete: bool) -> None:
         """Adopt the result of a slot scan.
 

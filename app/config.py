@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     enable_local_private_key_export: bool = False
     load_with_autoevict: bool = False
     skip_post_connect_sync: bool = False
+    # Leave the radio's channels and contacts where they are, so other clients
+    # (the phone app) keep seeing them. See docs/firmwares.md.
+    keep_radio_state: bool = False
     basic_auth_username: str = ""
     basic_auth_password: str = ""
     vapid_subject: str = "mailto:noreply@meshcore.local"
