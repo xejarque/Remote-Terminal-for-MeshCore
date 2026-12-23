@@ -99,6 +99,33 @@ async def get_meshtacore_panels() -> MeshtacorePanelsResponse:
     return MeshtacorePanelsResponse(configured=bool(panels), panels=panels, commands=commands)
 
 
+@router.get("/catalog/remote", response_model=CatalogResponse)
+async def get_remote_catalog() -> CatalogResponse:
+    """Commands a ZephtaCore repeater or room server takes over the air."""
+    return CatalogResponse(firmware="zephtacore", commands=catalog_for("zephtacore", "repeater"))
+
+
+class RenderRequest(BaseModel):
+    id: str
+    values: dict[str, str | int | float | bool] = Field(default_factory=dict)
+
+
+class RenderResponse(BaseModel):
+    command: str
+
+
+@router.post("/render", response_model=RenderResponse)
+async def render_remote_command(request: RenderRequest) -> RenderResponse:
+    """Validate parameters and build the line to send to a remote repeater."""
+    command = next((c for c in catalog_for("zephtacore", "repeater") if c.id == request.id), None)
+    if command is None:
+        raise HTTPException(status_code=404, detail=f"Unknown firmware command: {request.id}")
+    try:
+        return RenderResponse(command=render_write(command, dict(request.values)))
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @router.post("/cli", response_model=CliResponse)
 async def run_cli(request: CliRequest) -> CliResponse:
     reply = (await run_commands([request.command], confirm=request.confirm))[0]

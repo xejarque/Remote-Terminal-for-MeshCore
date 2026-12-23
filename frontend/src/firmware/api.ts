@@ -56,6 +56,10 @@ export const firmwareApi = {
   mtChannels: () => fetchJson<MtChannel[]>('/firmware/mt-channels'),
   addMtChannel: (name: string, key?: string) =>
     post<CliResult>('/firmware/mt-channels', { name, key: key || null }),
+  remoteCatalog: () =>
+    fetchJson<{ firmware: string; commands: FirmwareCommand[] }>('/firmware/catalog/remote'),
+  render: (id: string, values: Record<string, string>) =>
+    post<{ command: string }>('/firmware/render', { id, values }),
   meshtacorePanels: () =>
     fetchJson<{
       configured: boolean;

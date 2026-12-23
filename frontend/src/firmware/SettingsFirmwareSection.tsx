@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
 import { toast } from '../components/ui/sonner';
 import type { HealthStatus } from '../types';
 import { firmwareApi, type FirmwareCommand, type SettingValue } from './api';
-import { CommandRow } from './CommandRow';
+import { CommandGroups } from './CommandGroups';
 import { FirmwareConsole } from './FirmwareConsole';
-import { isStringKey, setLang, useLang, type Lang } from './i18n';
+import { setLang, useLang, type Lang } from './i18n';
 import { MeshtacorePanels } from './MeshtacorePanels';
+import { MeshtacoreRemote } from './MeshtacoreRemote';
 import { MtChannelsPanel } from './MtChannelsPanel';
 
 const READ_BATCH = 40;
@@ -27,8 +26,6 @@ export function SettingsFirmwareSection({
   const [commands, setCommands] = useState<FirmwareCommand[]>([]);
   const [values, setValues] = useState<Record<string, SettingValue>>({});
   const [replies, setReplies] = useState<Record<string, string>>({});
-  const [open, setOpen] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const isMeshtacore = health?.radio_firmware?.kind === 'meshtacore';
@@ -82,17 +79,7 @@ export function SettingsFirmwareSection({
     [lang, t, run]
   );
 
-  const groups = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const result = new Map<string, FirmwareCommand[]>();
-    for (const command of commands) {
-      if (HIDDEN.has(command.id)) continue;
-      const text = `${command.id} ${command.title[lang]} ${command.help[lang]}`.toLowerCase();
-      if (needle && !text.includes(needle)) continue;
-      result.set(command.group, [...(result.get(command.group) ?? []), command]);
-    }
-    return result;
-  }, [commands, query, lang]);
+  const visible = useMemo(() => commands.filter((c) => !HIDDEN.has(c.id)), [commands]);
 
   return (
     <div className={className}>
@@ -117,61 +104,20 @@ export function SettingsFirmwareSection({
           <FirmwareConsole commands={commands} extraSuggestions={suggestions} />
           <h4 className="text-sm font-semibold">{t('settings')}</h4>
           {isMeshtacore ? (
-            <MeshtacorePanels onCommands={setSuggestions} />
+            <>
+              <MeshtacoreRemote />
+              <MeshtacorePanels onCommands={setSuggestions} />
+            </>
           ) : (
-            <Input
-              aria-label={t('search')}
-              placeholder={t('search')}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
+            <CommandGroups
+              commands={visible}
+              values={values}
+              replies={replies}
+              busy={busy}
+              onRead={read}
+              onWrite={write}
             />
           )}
-          {[...groups].map(([group, entries]) => {
-            const key = `group_${group}`;
-            const label = isStringKey(key) ? t(key) : group;
-            const expanded = open === group || query.trim() !== '';
-            return (
-              <div key={group} className="rounded-md border border-input">
-                <button
-                  type="button"
-                  className="flex w-full items-center justify-between px-3 py-2 text-left text-sm font-medium hover:bg-muted/40"
-                  aria-expanded={expanded}
-                  onClick={() => setOpen(open === group ? null : group)}
-                >
-                  <span>{label}</span>
-                  <span className="text-xs text-muted-foreground">{entries.length}</span>
-                </button>
-                {expanded && (
-                  <div className="border-t border-input px-3 py-2">
-                    {entries.some((c) => c.kind === 'setting') && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() =>
-                          read(entries.filter((c) => c.kind === 'setting' && !c.secret))
-                        }
-                      >
-                        {t('readAll')}
-                      </Button>
-                    )}
-                    {entries.map((command) => (
-                      <CommandRow
-                        key={command.id}
-                        command={command}
-                        current={values[command.id]}
-                        reply={replies[command.id]}
-                        busy={busy}
-                        onWrite={write}
-                        onRead={(c) => read([c])}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
         </>
       )}
     </div>

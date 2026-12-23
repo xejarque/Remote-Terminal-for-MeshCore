@@ -7,6 +7,7 @@ which the rest of the app already reports as "the radio rejected the command".
 import asyncio
 import contextlib
 import logging
+import re
 import secrets
 import time
 from collections import OrderedDict
@@ -35,6 +36,21 @@ _PENDING_LIMIT = 64
 _QUIET_SINGLE = 0.8
 _QUIET_PAGED = 2.5
 _CONSOLE_TIMEOUT = 20.0
+# Other nodes answer over the mesh, so their replies take far longer.
+_REMOTE_QUIET_SINGLE = 10.0
+_REMOTE_QUIET_PAGED = 15.0
+_REMOTE_TIMEOUT = 60.0
+#: The firmware ignores broadcast commands sent closer together than this.
+GROUP_COMMAND_INTERVAL = 5.0
+
+_DEVICE_COMMAND = re.compile(r"^/(?:mt|mc|mtc)-device\s+!([0-9a-f]{8})\s+\S", re.I)
+_GROUP_COMMAND = re.compile(r"^/(?:mt|mc|mtc)-group\s+\S+\s+\S", re.I)
+
+
+def _is_command_reply(text: str) -> bool:
+    """Tell a command reply from ordinary chatter a node forwards."""
+    return "MESHTACORE" in text or bool(re.match(r"^P\d+: |^[🔴🟠🟢🔒]\s", text))
+
 
 #: Accepted and ignored: the firmware keeps these itself, or they have no meaning here.
 _NOOP_COMMANDS = frozenset(
@@ -147,6 +163,9 @@ class MeshtacoreRadio:
         self._pending_direct: OrderedDict[int, int] = OrderedDict()
         self._pending_channel: OrderedDict[int, tuple[int, str, int, bool]] = OrderedDict()
         self._console_replies: asyncio.Queue[str] | None = None
+        # Whose replies the pending command waits for: a node, or 0 for a group.
+        self._console_target: int | None = None
+        self._last_group_command = 0.0
         self._console_lock = asyncio.Lock()
         transport.on_frame = self.handle_frame
 
@@ -352,8 +371,10 @@ class MeshtacoreRadio:
     def _handle_text(self, packet: codec.Packet) -> None:
         text = packet.payload.decode("utf-8", "replace")
         if packet.sender == self.my_node_num or not packet.sender:
-            if self._console_replies is not None:
+            if self._console_replies is not None and self._console_target is None:
                 self._console_replies.put_nowait(text)
+            return
+        if self._take_remote_reply(packet.sender, text):
             return
         received_at = packet.rx_time or int(time.time())
         node = self.nodes.get(packet.sender) or codec.Node(packet.sender)
@@ -389,6 +410,19 @@ class MeshtacoreRadio:
                 "path_len": packet.hops,
             },
         )
+
+    def _take_remote_reply(self, sender: int, text: str) -> bool:
+        """Hand a reply from the node(s) being administered to the pending command."""
+        target = self._console_target
+        if self._console_replies is None or target is None or not _is_command_reply(text):
+            return False
+        if target and sender != target:
+            return False
+        if not target:
+            node = self.nodes.get(sender) or codec.Node(sender)
+            text = f"{node.display_name}: {text}"
+        self._console_replies.put_nowait(text)
+        return True
 
     def _handle_routing(self, packet: codec.Packet) -> None:
         error = codec.routing_error(packet.payload)
@@ -435,40 +469,69 @@ class MeshtacoreRadio:
     def new_packet_id(self) -> int:
         return secrets.randbelow(0xFFFFFFFE) + 1
 
-    async def send_text(self, to: int, text: str, *, channel: int, packet_id: int) -> None:
+    async def send_text(
+        self, to: int, text: str, *, channel: int, packet_id: int, pki: bool = False
+    ) -> None:
         await self.transport.send(
-            codec.text_packet(to=to, channel=channel, text=text, packet_id=packet_id, want_ack=True)
+            codec.text_packet(
+                to=to,
+                channel=channel,
+                text=text,
+                packet_id=packet_id,
+                want_ack=True,
+                pki=pki,
+            )
         )
 
     async def run_console_command(self, line: str) -> str:
-        """Run a ``/mtcl``-style command on this node and collect its (paged) reply."""
+        """Run a command and collect its (paged) reply.
+
+        ``/mtcl`` commands go to this node; ``/mtc-device !id`` to another node by
+        direct message and ``/mtc-group name`` to a group on the primary channel.
+        """
         command = line.strip()
         if not command.startswith("/"):
             command = f"/mtcl {command}"
+        device = _DEVICE_COMMAND.match(command)
+        group = _GROUP_COMMAND.match(command)
         async with self._console_lock:
+            loop = asyncio.get_running_loop()
+            to, pki, target = self.my_node_num, False, None
+            quiet_single, quiet_paged, timeout = _QUIET_SINGLE, _QUIET_PAGED, _CONSOLE_TIMEOUT
+            if device:
+                to = target = int(device.group(1), 16)
+                pki = True
+            elif group:
+                to, target = codec.BROADCAST, 0
+                wait_for = self._last_group_command + GROUP_COMMAND_INTERVAL - loop.time()
+                if wait_for > 0:
+                    await asyncio.sleep(wait_for)
+                self._last_group_command = loop.time()
+            if target is not None:
+                quiet_single, quiet_paged = _REMOTE_QUIET_SINGLE, _REMOTE_QUIET_PAGED
+                timeout = _REMOTE_TIMEOUT
+
             replies: asyncio.Queue[str] = asyncio.Queue()
-            self._console_replies = replies
+            self._console_replies, self._console_target = replies, target
             try:
                 await self.send_text(
-                    self.my_node_num, command, channel=0, packet_id=self.new_packet_id()
+                    to, command, channel=0, packet_id=self.new_packet_id(), pki=pki
                 )
                 chunks: list[str] = []
                 paged = False
-                loop = asyncio.get_running_loop()
-                deadline = loop.time() + _CONSOLE_TIMEOUT
+                deadline = loop.time() + timeout
                 while (remaining := deadline - loop.time()) > 0:
-                    quiet = _QUIET_PAGED if paged else _QUIET_SINGLE
-                    wait = min(remaining, quiet if chunks else _QUIET_PAGED * 2)
+                    quiet = quiet_paged if paged else quiet_single
+                    # Before the first reply, allow twice as long as between pages.
+                    wait = min(remaining, quiet if chunks else quiet_paged * 2)
                     try:
                         chunk = await asyncio.wait_for(replies.get(), wait)
                     except TimeoutError:
                         break
                     chunks.append(chunk)
-                    paged = (
-                        paged or "Paging" in chunk or bool(chunk[:1] == "P" and ": " in chunk[:5])
-                    )
+                    paged = paged or "Paging" in chunk or bool(re.match(r"^P\d+: ", chunk))
                 if not chunks:
                     raise ConnectionError("No reply from the node")
                 return "\n".join(chunks)
             finally:
-                self._console_replies = None
+                self._console_replies, self._console_target = None, None

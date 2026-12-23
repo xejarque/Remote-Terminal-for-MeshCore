@@ -236,11 +236,15 @@ def disconnect() -> bytes:
     return pb.uint(4, 1)
 
 
-def text_packet(*, to: int, channel: int, text: str, packet_id: int, want_ack: bool) -> bytes:
+def text_packet(
+    *, to: int, channel: int, text: str, packet_id: int, want_ack: bool, pki: bool = False
+) -> bytes:
     data = pb.uint(1, PORT_TEXT) + pb.blob(2, text.encode("utf-8"))
     packet = pb.fixed32(2, to) + pb.uint(3, channel) + pb.blob(4, data) + pb.fixed32(6, packet_id)
     if want_ack:
         packet += pb.uint(10, 1)
+    if pki:
+        packet += pb.uint(17, 1)
     return pb.blob(1, packet)
 
 
