@@ -29,6 +29,27 @@ uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 BLE suele admitir un solo cliente: con el móvil conectado, usa USB o TCP.
 
+## Usar la radio también desde otros clientes
+
+RemoteTerm está pensado para gestionar la radio por completo: al conectar guarda
+canales y contactos en su base de datos, **vacía los canales de la radio** y
+decide qué contactos quedan en ella. Así no tiene el límite de 40 canales del
+nodo, pero la app del móvil deja de encontrar lo que tenía.
+
+Con `MESHCORE_KEEP_RADIO_STATE=true` la radio conserva lo suyo:
+
+- No se vacía ningún canal ni se borran o recargan contactos en bloque.
+- Al enviar se usa el slot del canal; si no está en la radio, uno vacío. Nunca se
+  sobrescribe; si no queda ninguno, el envío falla.
+- Los canales que creas o borras aquí se crean o borran en la radio. Los de
+  Meshtastic siguen con `mt.channel.add` y `mt.channel.remove`.
+- Borrar un contacto aquí lo borra también de la radio, como siempre.
+
+Lo que sigue sin compartirse es el **historial**: la radio entrega cada mensaje
+pendiente al primer cliente que lo pide, así que lo que lea RemoteTerm no llegará
+después al móvil, y al revés. Además, los cambios hechos desde otro cliente se
+ven aquí al volver a conectar.
+
 ## ZephtaCore
 
 - Los canales `#mt-*` y los contactos `(MT)` del nodo se importan y **nunca se
