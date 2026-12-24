@@ -51,6 +51,8 @@ interface TileLayerPreset {
   url: string;
   attribution: string;
   background: string;
+  /** Extra class for the tiles, used to restyle them with CSS. */
+  className?: string;
   /** Highest zoom the provider publishes tiles at. When the layer is active,
    *  the map's zoom ceiling is tightened to this value via
    *  `MaxZoomByActiveLayer` so the user cannot zoom into a grey void. */
@@ -76,11 +78,12 @@ const TILE_LAYERS: readonly TileLayerPreset[] = [
   },
   {
     id: 'dark',
-    label: 'Dark (CARTO)',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution:
-      '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    // CARTO's dark tiles now need an API key, so darken the OpenStreetMap ones.
+    label: 'Dark (OpenStreetMap)',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     background: '#0d0d0d',
+    className: 'map-tiles-dark',
     maxZoom: 19,
   },
   {
@@ -1115,6 +1118,7 @@ export function MapView({
                   url={layer.url}
                   attribution={layer.attribution}
                   maxZoom={layer.maxZoom}
+                  className={layer.className}
                 />
               </LayersControl.BaseLayer>
             ))}

@@ -198,7 +198,7 @@ export function StatusBar({
 
       <h1 className="text-base font-semibold tracking-tight mr-auto text-foreground flex items-center gap-1.5">
         <svg
-          className="h-4 w-4 shrink-0 text-white"
+          className="h-4 w-4 shrink-0 text-foreground"
           viewBox="0 0 512 512"
           fill="currentColor"
           aria-hidden="true"
