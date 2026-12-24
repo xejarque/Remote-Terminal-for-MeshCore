@@ -24,6 +24,7 @@ from tests.meshtacore_fakes import (
     MC_PUBKEY,
     MT_NUM,
     MY_NUM,
+    channel,
     connected_radio,
     packet,
     routing,
@@ -117,6 +118,17 @@ async def test_setup_imports_contacts_and_pins_channels(test_db):
         assert len(await ContactRepository.get_all()) == 2
         assert radio_manager.pinned_channel_slot(CAT_KEY) == 1
         assert (await ChannelRepository.get_by_key(CAT_KEY)).on_radio
+
+
+async def test_a_channel_replaced_on_the_node_is_not_sent_to(test_db):
+    async with _Setup() as setup:
+        new_psk = bytes(range(16, 32))
+        setup.radio.handle_frame(channel(1, "Nou", new_psk))
+        await _settle()
+        assert radio_manager.pinned_channel_slot(CAT_KEY) is None
+        assert not (await ChannelRepository.get_by_key(CAT_KEY)).on_radio
+        pinned = {s: k for k, s in radio_manager._pinned_slot_by_key.items()}
+        assert pinned[1] != CAT_KEY
 
 
 async def test_incoming_texts_are_stored(test_db):

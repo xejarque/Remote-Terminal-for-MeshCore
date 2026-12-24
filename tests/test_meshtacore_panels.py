@@ -27,6 +27,12 @@ PANEL = {
             "risk": "write",
             "actions": [{"cmd": "ZH CLEAR", "risk": "danger"}, {"cmd": "ZH SYNC"}],
         },
+        {
+            "id": "c",
+            "type": "flags",
+            "write": {"on": "SECURITY {key} ON", "off": "SECURITY {key} OFF"},
+            "flags": [{"key": "BYPASS", "risk": "danger"}, {"key": "QUIET"}],
+        },
     ],
 }
 
@@ -59,6 +65,12 @@ def test_panels_load_only_from_the_settings_directory(web_dir, tmp_path):
         ("/mtc-group CONFIG", "danger"),
         ("ROLE", "change"),
         ("ROLE 2", "danger"),
+        ("PREAMBLE", "change"),
+        ("PREAMBLE 16", "danger"),
+        ("/mt-group all REBOOT", "danger"),
+        ("/mc-device !0a0b0c0d SAVE", "danger"),
+        ("SECURITY BYPASS ON", "danger"),
+        ("SECURITY QUIET ON", "change"),
     ],
 )
 def test_risk(web_dir, line, risk):
@@ -68,6 +80,7 @@ def test_risk(web_dir, line, risk):
 def test_command_body():
     assert command_body("/mtc-device !0a0b0c0d SAVE") == "SAVE"
     assert command_body("/mcl STATS") == "STATS"
+    assert command_body("/mt-group all REBOOT") == "REBOOT"
 
 
 async def test_console_endpoint_on_a_meshtacore_node(test_db):

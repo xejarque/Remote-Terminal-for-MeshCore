@@ -75,15 +75,29 @@ async def plan_safe_send_slot(
             )
         return pinned, False, None
 
+    from app.keep_radio import find_slot, keep_radio_state
+
     zephtacore = radio_manager.firmware_kind == "zephtacore"
 
-    if (
-        zephtacore
-        and is_mt_channel_name(channel_name)
-        and radio_manager.pinned_channel_slot(channel_key) is None
-    ):
+    resident = radio_manager.pinned_channel_slot(channel_key)
+    if resident is None and keep_radio_state():
+        resident = radio_manager.get_cached_channel_slot(channel_key)
+    if resident is not None:
+        # Another client may have put a different channel there since it was read.
+        current = await mc.commands.get_channel(resident)
+        if current.type != EventType.CHANNEL_INFO:
+            raise HTTPException(
+                status_code=422, detail=f"Could not read radio channel slot {resident}"
+            )
+        if _secret_hex(current.payload) == channel_key.upper():
+            return resident, False, None
+        logger.info("Slot %d no longer holds %s; looking for it", resident, channel_name)
+        radio_manager.unpin_channel_slot(channel_key)
+
+    if zephtacore and is_mt_channel_name(channel_name):
         await scan_mt_slots(mc, radio_manager)
-        if radio_manager.pinned_channel_slot(channel_key) is None:
+        slot = radio_manager.pinned_channel_slot(channel_key)
+        if slot is None:
             raise HTTPException(
                 status_code=422,
                 detail=(
@@ -91,15 +105,9 @@ async def plan_safe_send_slot(
                     "Add it with 'mt.channel.add' from the firmware settings."
                 ),
             )
-
-    from app.keep_radio import find_slot, keep_radio_state
+        return slot, False, None
 
     if keep_radio_state():
-        resident = radio_manager.pinned_channel_slot(channel_key)
-        if resident is None:
-            resident = radio_manager.get_cached_channel_slot(channel_key)
-        if resident is not None:
-            return resident, False, None
         slot, needs_configure = await find_slot(mc, radio_manager, channel_key, channel_name)
         return slot, needs_configure, None
 

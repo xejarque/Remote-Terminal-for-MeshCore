@@ -78,6 +78,36 @@ async def import_channels(mc: MeshtacoreRadio, radio_manager) -> None:
     radio_manager.replace_pinned_channel_slots(slots, complete=True)
 
 
+class _ChannelRefresh:
+    """Import the channels again after the node changes them, one import at a time."""
+
+    def __init__(self, mc: MeshtacoreRadio, radio_manager) -> None:
+        self._mc = mc
+        self._radio_manager = radio_manager
+        self._pending = False
+        self._running = False
+
+    def __call__(self) -> None:
+        self._pending = True
+        if not self._running:
+            self._running = True
+            task = asyncio.create_task(self._run())
+            _tasks.add(task)
+            task.add_done_callback(_tasks.discard)
+
+    async def _run(self) -> None:
+        try:
+            while self._pending:
+                self._pending = False
+                if self._radio_manager.meshcore is not self._mc:
+                    return
+                await import_channels(self._mc, self._radio_manager)
+                for channel in await ChannelRepository.get_all():
+                    broadcast_event("channel", channel.model_dump())
+        finally:
+            self._running = False
+
+
 def _import_in_background(node: Node) -> None:
     task = asyncio.create_task(import_node(node))
     _tasks.add(task)
@@ -105,6 +135,7 @@ async def run_meshtacore_setup(radio_manager) -> None:
 
             register_event_handlers(mc)
             mc.on_delivery_failed = lambda detail: broadcast_error("Message not delivered", detail)
+            mc.on_channels_changed = _ChannelRefresh(mc, radio_manager)
             await import_channels(mc, radio_manager)
             # Catch updates from here on, then import what the node already knows.
             mc.on_node_update = _import_in_background

@@ -9,6 +9,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
+  type SyntheticEvent,
 } from 'react';
 import { Button } from './ui/button';
 import { toast } from './ui/sonner';
@@ -37,6 +38,15 @@ const RADIO_NO_RESPONSE_SNIPPET = 'no response was heard back';
 /** Get UTF-8 byte length of a string (LoRa packets are byte-constrained, not character-constrained). */
 function byteLen(s: string): number {
   return textEncoder.encode(s).length;
+}
+
+/** The mention being typed at the caret: an "@" that starts a word, and the text after it. */
+function mentionAt(text: string, caret: number): { start: number; query: string } | null {
+  const beforeCaret = text.substring(0, caret);
+  const start = beforeCaret.lastIndexOf('@');
+  if (start === -1 || (start > 0 && !/\s/.test(beforeCaret[start - 1]))) return null;
+  const query = beforeCaret.substring(start + 1);
+  return query.includes(' ') ? null : { start, query };
 }
 
 interface MessageInputProps {
@@ -201,25 +211,11 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
       return;
     }
 
-    // Mention detection
-    const textBeforeCaret = raw.substring(0, pos);
-    const lastAt = textBeforeCaret.lastIndexOf('@');
-    // We want to trigger if @ is the start of a word, newline, or start of string
-    const isAtStartOrAfterWhitespace =
-      lastAt === 0 || (lastAt > 0 && /\s/.test(textBeforeCaret[lastAt - 1]));
-
-    if (lastAt !== -1 && isAtStartOrAfterWhitespace) {
-      const query = textBeforeCaret.substring(lastAt + 1);
-      // Only show if there's no space between @ and caret
-      if (!query.includes(' ')) {
-        setMentionQuery(query);
-        setMentionCaretPos(lastAt);
-        setMentionIndex(0);
-      } else {
-        setMentionQuery(null);
-      }
-    } else {
-      setMentionQuery(null);
+    const mention = mentionAt(raw, pos);
+    setMentionQuery(mention?.query ?? null);
+    if (mention) {
+      setMentionCaretPos(mention.start);
+      setMentionIndex(0);
     }
 
     if (getTextReplaceEnabled()) {
@@ -234,6 +230,22 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
     }
     setText(raw);
   }, []);
+
+  /** Follow the caret while the popup is open: accepting replaces the text up to it. */
+  const handleSelect = useCallback(
+    (e: SyntheticEvent<HTMLTextAreaElement>) => {
+      if (mentionQuery === null) return;
+      const { value, selectionStart, selectionEnd } = e.currentTarget;
+      const mention = selectionStart === selectionEnd ? mentionAt(value, selectionStart) : null;
+      if (mention?.start !== mentionCaretPos) {
+        setMentionQuery(null);
+      } else if (mention.query !== mentionQuery) {
+        setMentionQuery(mention.query);
+        setMentionIndex(0);
+      }
+    },
+    [mentionQuery, mentionCaretPos]
+  );
 
   const filteredContacts = useMemo(() => {
     if (mentionQuery === null || !contacts) return [];
@@ -328,6 +340,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
           value={text}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
+          onSelect={handleSelect}
           onScroll={recomputeMentionCoords}
           onBlur={() => {
             // Close the mention popup when focus leaves the textarea.

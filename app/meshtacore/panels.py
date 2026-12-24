@@ -15,9 +15,14 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 _PANEL_NAME = re.compile(r"^[\w-]+\.json$")
-_ROOT = re.compile(r"^/(mtcl|mcl|mtc|mt|mc|mtc-device\s+\S+|mtc-group(?:\s+\S+)?)\s+", re.I)
+_REMOTE = re.compile(r"^/(?:mtc|mt|mc)-(?:device|group)\b", re.I)
+_ROOT = re.compile(
+    r"^/((?:mtc|mt|mc)-device\s+\S+|(?:mtc|mt|mc)-group(?:\s+\S+)?|mtcl|mcl|mtc|mt|mc)\s+", re.I
+)
 _DANGER = re.compile(
-    r"^(REBOOT|SHUTDOWN|FACTORY|ERASE|FORMAT|NUKE|RESET|PREAMBLE|TXPOWER|ROLE\s+\S)", re.I
+    # Without a value, the last ones only read the setting.
+    r"^(REBOOT|SHUTDOWN|FACTORY|ERASE|FORMAT|NUKE|RESET|(PREAMBLE|TXPOWER|ROLE)\s+\S)",
+    re.I,
 )
 _SECRET = re.compile(r"PSK|KEY|PASS|SECRET", re.I)
 
@@ -58,7 +63,11 @@ def _dangerous_templates(panels: list[dict]) -> list[re.Pattern]:
                     templates.append(write["set"].replace("{value}", str(option["value"])))
             for flag in entry.get("flags", []):
                 if danger or flag.get("risk") == "danger":
-                    templates += list((flag.get("write") or {}).values())
+                    name = str(flag.get("writeKey") or flag.get("key", ""))
+                    templates += [
+                        command.replace("{key}", name)
+                        for command in (flag.get("write") or write).values()
+                    ]
             for field in entry.get("fields", []):
                 if danger and field.get("write"):
                     templates.append(field["write"])
@@ -84,7 +93,7 @@ def classify(line: str, panels: list[dict]) -> tuple[str, bool]:
     body = command_body(line)
     secret = bool(_SECRET.search(body))
     # Group and remote commands act on other people's nodes.
-    if line.strip().lower().startswith(("/mtc-device", "/mtc-group")):
+    if _REMOTE.match(line.strip()):
         return "danger", secret
     if _DANGER.match(body) or any(p.match(body) for p in _dangerous_templates(panels)):
         return "danger", secret

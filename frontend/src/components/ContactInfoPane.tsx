@@ -429,14 +429,16 @@ export function ContactInfoPane({
             )}
 
             {/* Contact Telemetry */}
-            <ContactTelemetrySection
-              contact={contact}
-              loading={telemetryLoading}
-              onFetch={handleFetchTelemetry}
-              telemetryHistory={telemetryHistory}
-              isTracked={trackedTelemetryContacts.includes(contact.public_key)}
-              onToggleTracked={onToggleTrackedTelemetryContact}
-            />
+            {!contact.is_meshtastic && (
+              <ContactTelemetrySection
+                contact={contact}
+                loading={telemetryLoading}
+                onFetch={handleFetchTelemetry}
+                telemetryHistory={telemetryHistory}
+                isTracked={trackedTelemetryContacts.includes(contact.public_key)}
+                onToggleTracked={onToggleTrackedTelemetryContact}
+              />
+            )}
 
             {contact.is_meshtastic && contact.name && (
               <div className="px-5 py-3 border-b border-border">

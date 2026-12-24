@@ -194,6 +194,9 @@ const isLine = (text: unknown): text is string =>
   // eslint-disable-next-line no-control-regex
   typeof text === 'string' && !/[\x00-\x1f\x7f]/.test(text);
 
+/** The admin password has its own field in the file, outside `settings`. */
+export const ADMIN_PASSWORD = 'password';
+
 /** What this server answers when a remote node stays silent. */
 const NO_REPLY = '(no response';
 
@@ -242,6 +245,8 @@ export async function collectBackup(
     const key = await optional('get prv.key');
     prv = key && /^[0-9a-f]{128}$/i.test(key) ? key : null;
     if (!prv) warnings.push('prv.key');
+  }
+  if (secrets || keys?.has(ADMIN_PASSWORD)) {
     password = (await optional('get password')) || null;
   }
 
@@ -272,6 +277,9 @@ export function parseBackup(json: string): Backup {
   if (!data.settings || !Object.values(data.settings).every(isLine)) {
     throw new Error('The backup file is damaged');
   }
+  if (data.password != null && !isLine(data.password)) {
+    throw new Error('The backup file is damaged');
+  }
   return data as Backup;
 }
 
@@ -284,7 +292,7 @@ export interface Difference {
 
 /** Settings of the file that the node holds differently and can be written back. */
 export function diffBackup(current: Backup, saved: Backup): Difference[] {
-  return SETTINGS.filter((s) => {
+  const differences: Difference[] = SETTINGS.filter((s) => {
     const wanted = saved.settings[s.key];
     return (
       wanted !== undefined &&
@@ -299,12 +307,24 @@ export function diffBackup(current: Backup, saved: Backup): Difference[] {
     saved: saved.settings[s.key],
     secret: Boolean(s.secret),
   }));
+  if (saved.password && saved.password !== current.password) {
+    differences.push({
+      key: ADMIN_PASSWORD,
+      current: current.password,
+      saved: saved.password,
+      secret: true,
+    });
+  }
+  return differences;
 }
 
 export function restoreCommands(saved: Backup, keys: Set<string>): string[] {
-  return SETTINGS.filter((s) => keys.has(s.key) && saved.settings[s.key] !== undefined).flatMap(
-    (s) => s.write(saved.settings[s.key])
-  );
+  const commands = SETTINGS.filter(
+    (s) => keys.has(s.key) && saved.settings[s.key] !== undefined
+  ).flatMap((s) => s.write(saved.settings[s.key]));
+  // Last, so that the rest is written with the session the node already accepted
+  if (keys.has(ADMIN_PASSWORD) && saved.password) commands.push(`password ${saved.password}`);
+  return commands;
 }
 
 /** Run every command; a refused one does not stop the rest. */
@@ -314,7 +334,8 @@ export async function restoreBackup(cli: NodeCli, commands: string[]): Promise<s
     const reply = (await cli(command)).trim();
     if (REFUSED.test(reply) || reply.startsWith(NO_REPLY)) {
       // Name the command only: its argument may be a password.
-      refused.push(`${command.split(' ').slice(0, 2).join(' ')}: ${reply}`);
+      const words = command.split(' ');
+      refused.push(`${words.slice(0, words[0] === 'set' ? 2 : 1).join(' ')}: ${reply}`);
     }
   }
   return refused;

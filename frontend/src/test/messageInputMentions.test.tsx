@@ -108,6 +108,17 @@ describe('MessageInput mention autocomplete', () => {
     expect(getInput().value).toBe('@[Alice] ');
   });
 
+  it('closes the popup when the caret leaves the mention', () => {
+    renderInput();
+    typeAtCaret('hi @bo', 6);
+    expect(screen.getByText('Bob')).toBeTruthy();
+    getInput().setSelectionRange(1, 1);
+    fireEvent.select(getInput());
+    expect(screen.queryByText('Bob')).toBeNull();
+    fireEvent.keyDown(getInput(), { key: 'Enter' });
+    expect(onSend).toHaveBeenCalledWith('hi @bo');
+  });
+
   it('does not open the popup for an @ inside a word', () => {
     renderInput();
     // "foo@bar" — the @ is not at a word boundary

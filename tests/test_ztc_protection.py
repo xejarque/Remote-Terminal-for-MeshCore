@@ -182,6 +182,35 @@ async def test_meshtastic_contacts_are_never_loaded_or_evicted(test_db):
     assert mt_key not in added
 
 
+async def test_only_meshtastic_contacts_on_the_radio_take_room(test_db):
+    for i in range(150):
+        await ContactRepository.upsert(
+            {"public_key": f"{i:064x}", "name": f"{i} (MT)", "type": 1, "is_meshtastic": True}
+        )
+    favorites = [f"{i:02x}" * 32 for i in range(0xA0, 0xA5)]
+    for key in favorites:
+        await ContactRepository.upsert({"public_key": key, "name": key[:4], "type": 1})
+        await ContactRepository.set_favorite(key, True)
+
+    async with zephtacore_radio(FakeCompanion()):
+        selected = await radio_sync.get_contacts_selected_for_radio_sync([])
+        crowded = await radio_sync.get_contacts_selected_for_radio_sync(
+            [f"{i:064x}" for i in range(98)]
+        )
+    assert {c.public_key for c in selected} == set(favorites)
+    assert len(crowded) == 2
+
+
+async def test_telemetry_never_rewrites_a_meshtastic_contact(test_db):
+    await ContactRepository.upsert(
+        {"public_key": "aa" * 32, "name": "Pep (MT)", "type": 1, "is_meshtastic": True}
+    )
+    contact = await ContactRepository.get_by_key("aa" * 32)
+    radio = FakeCompanion()
+    assert await radio_sync._collect_contact_telemetry(radio.mc, contact) is False
+    radio.mc.commands.add_contact.assert_not_called()
+
+
 async def test_direct_message_to_meshtastic_contact_never_rewrites_it(test_db):
     await ContactRepository.upsert(
         {"public_key": "aa" * 32, "name": "Pep (MT)", "type": 1, "is_meshtastic": True}

@@ -152,6 +152,8 @@ class MeshtacoreRadio:
         self.raw_tunnel_seen = False
         self.on_node_update: Callable[[codec.Node], None] | None = None
         self.on_delivery_failed: Callable[[str], None] | None = None
+        #: The node's channels, or the modem settings some are named after, changed.
+        self.on_channels_changed: Callable[[], None] | None = None
 
         self._contacts: dict[str, dict] = {}
         self._subscriptions: list[_Subscription] = []
@@ -328,10 +330,13 @@ class MeshtacoreRadio:
             self.pio_env = message.pio_env
         if message.firmware_version:
             self.firmware_version = message.firmware_version
+        bridged = self.bridged_channels if message.lora or message.channel else None
         if message.lora is not None:
             self.lora = message.lora
         if message.channel is not None:
             self.channels[message.channel.index] = message.channel
+        if bridged is not None and bridged != self.bridged_channels and self.on_channels_changed:
+            self.on_channels_changed()
         if message.node is not None:
             self._store_node(message.node)
         if message.config_complete_id == self._config_nonce and self._config_nonce:

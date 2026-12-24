@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { toast } from '../components/ui/sonner';
 import {
+  ADMIN_PASSWORD,
   collectBackup,
   diffBackup,
   parseBackup,
@@ -59,7 +60,10 @@ export function BackupPanel({ cli }: { cli: NodeCli }) {
       const wanted = parseBackup(await file.text());
       const { backup } = await collectBackup(cli, {
         secrets: false,
-        keys: new Set(Object.keys(wanted.settings)),
+        keys: new Set([
+          ...Object.keys(wanted.settings),
+          ...(wanted.password ? [ADMIN_PASSWORD] : []),
+        ]),
         onProgress,
       });
       setSaved(wanted);

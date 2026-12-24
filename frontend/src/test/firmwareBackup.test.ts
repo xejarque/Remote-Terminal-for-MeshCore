@@ -53,9 +53,30 @@ describe('node backup', () => {
       'mt.zerohop off',
       'mt.zerohop.clear',
     ]);
-    expect(await restoreBackup(cli, ['password hunter2 more'])).toEqual([
-      'password hunter2: Error: unknown',
+  });
+
+  it('never shows a password among the refused commands', async () => {
+    expect(
+      await restoreBackup(cli, ['password hunter2', 'mc.room.password x', 'set guest.password y'])
+    ).toEqual([
+      'password: Error: unknown',
+      'mc.room.password: Error: unknown',
+      'set guest.password: Error: unknown',
     ]);
+  });
+
+  it('offers the admin password of the file, and restores it last', async () => {
+    const { backup } = await collectBackup(cli, { secrets: false });
+    const saved = { ...backup, password: 'hunter2', settings: { name: 'Tibidabo' } };
+    const [, password] = diffBackup(backup, saved);
+    expect(password).toMatchObject({ key: 'password', secret: true });
+    expect(restoreCommands(saved, new Set(['password', 'name']))).toEqual([
+      'set name Tibidabo',
+      'password hunter2',
+    ]);
+    expect(
+      diffBackup({ ...backup, password: 'hunter2' }, { ...backup, password: 'hunter2' })
+    ).toEqual([]);
   });
 
   it('retries a silent read once and then gives up', async () => {

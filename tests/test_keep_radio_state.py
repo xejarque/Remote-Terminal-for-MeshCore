@@ -3,14 +3,20 @@
 from unittest.mock import patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException, Response
 from meshcore import EventType
 from meshcore.events import Event
 
 import app.radio_sync as radio_sync
 from app.config import Settings, settings
 from app.repository import ChannelRepository, MessageRepository
-from app.routers.channels import CreateChannelRequest, create_channel, delete_channel
+from app.routers.channels import (
+    BulkCreateHashtagChannelsRequest,
+    CreateChannelRequest,
+    bulk_create_hashtag_channels,
+    create_channel,
+    delete_channel,
+)
 from app.ztc.channels import plan_safe_send_slot
 from app.ztc.mt_ingest import on_mt_channel_message
 from tests.ztc_fakes import FakeCompanion, slot_secret, zephtacore_radio
@@ -71,6 +77,42 @@ async def test_sending_reuses_the_slot_or_takes_an_empty_one(test_db, tcp):
     async with zephtacore_radio(companion, tcp=tcp) as manager:
         assert await plan(companion, manager, "#cat") == (1, False, None)
         assert await plan(companion, manager, "#new") == (2, True, None)
+
+
+@pytest.mark.parametrize("tcp", [False, True])
+async def test_a_slot_changed_by_another_client_is_not_used(test_db, tcp):
+    companion = FakeCompanion({0: "Public", 1: "#ops"}, size=4)
+    async with zephtacore_radio(companion, tcp=tcp) as manager:
+        await radio_sync.sync_and_offload_channels(companion.mc)
+        companion.slots[1] = ("#other", slot_secret("#other"))
+        companion.slots[2] = ("#ops", slot_secret("#ops"))
+        assert await plan(companion, manager, "#ops") == (2, False, None)
+
+
+async def test_the_hourly_audit_finds_channels_of_other_clients(test_db, monkeypatch):
+    monkeypatch.setattr(radio_sync, "_last_channel_rescan", float("-inf"))
+    companion = FakeCompanion({0: "Public"}, size=4)
+    async with zephtacore_radio(companion) as manager:
+        await radio_sync.sync_and_offload_channels(companion.mc)
+        companion.slots[1] = ("#phone", slot_secret("#phone"))
+        await radio_sync.rescan_resident_channels(companion.mc)
+        assert manager.pinned_channel_slot(key_of("#phone")) == 1
+        reads = companion.mc.commands.get_channel.await_count
+        await radio_sync.rescan_resident_channels(companion.mc)
+        assert companion.mc.commands.get_channel.await_count == reads
+    assert companion.writes == []
+
+
+async def test_bulk_channels_reach_the_radio_until_it_is_full(test_db):
+    companion = FakeCompanion({0: "Public"}, size=2)
+    async with zephtacore_radio(companion):
+        result = await bulk_create_hashtag_channels(
+            BulkCreateHashtagChannelsRequest(channel_names=["cat", "bcn"]),
+            BackgroundTasks(),
+            Response(),
+        )
+    assert companion.writes == [(1, "#cat")]
+    assert [c.on_radio for c in result.created_channels] == [True, False]
 
 
 async def test_a_full_radio_refuses_instead_of_overwriting(test_db):

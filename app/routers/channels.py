@@ -244,8 +244,9 @@ async def get_channel_detail(key: str) -> ChannelDetail:
 async def create_channel(request: CreateChannelRequest) -> Channel:
     """Create a channel in the database.
 
-    Channels are NOT pushed to radio on creation. They are loaded to the radio
-    automatically when sending a message (see messages.py send_channel_message).
+    With ``MESHCORE_KEEP_RADIO_STATE`` it is also written to a free slot of the
+    radio. Otherwise it is loaded when sending a message (see messages.py
+    send_channel_message).
     """
     requested_name = request.name
     key_hex, channel_name, is_hashtag = _derive_channel_identity(requested_name, request.key)
@@ -258,7 +259,6 @@ async def create_channel(request: CreateChannelRequest) -> Channel:
 
     logger.info("Creating channel %s: %s (hashtag=%s)", key_hex, channel_name, is_hashtag)
 
-    # Store in database only - radio sync happens at send time
     await ChannelRepository.upsert(
         key=key_hex,
         name=channel_name,
@@ -292,6 +292,7 @@ async def bulk_create_hashtag_channels(
     decrypt_started = False
     decrypt_total_packets = 0
     decrypt_targets: list[tuple[bytes, str, str]] = []
+    radio_has_room = True
 
     for raw_name in request.channel_names:
         normalized_name = _normalize_bulk_hashtag_name(raw_name)
@@ -314,6 +315,12 @@ async def bulk_create_hashtag_channels(
             is_hashtag=is_hashtag,
             on_radio=False,
         )
+        # Every attempt reads the whole channel table: stop at the first refusal.
+        radio_has_room = radio_has_room and await store_channel_on_radio(key_hex, channel_name)
+        if radio_has_room:
+            await ChannelRepository.upsert(
+                key=key_hex, name=channel_name, is_hashtag=is_hashtag, on_radio=True
+            )
         stored = await ChannelRepository.get_by_key(key_hex)
         if stored is None:
             raise HTTPException(
