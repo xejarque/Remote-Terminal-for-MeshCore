@@ -77,11 +77,30 @@ ven aquí al volver a conectar.
 
 ## BBS
 
-*BBS* en la barra lateral (`#bbs`): tablones, correo, directorio, boletines,
-noticias, muro y partidas de una BBS de ZephtaCore. Ofrece los nodos cuyo nombre
-acaba en `BBS` o contiene `ZBBS` y no elige ninguno solo. Publicar, enviar y
-borrar no se reintentan. Las líneas del protocolo no se guardan ni llegan al chat,
-a los bots, a MQTT ni a las notificaciones.
+*BBS* en la sección *Tools* de la barra lateral (`#bbs`) abre una BBS de
+ZephtaCore. Ofrece los contactos cuyo nombre contiene la palabra `BBS` o `ZBBS` y no
+elige ninguno solo. El repetidor que aloja la BBS es otro contacto y no contesta.
+
+| Sección | Qué permite |
+|---|---|
+| Tablones | Leer, publicar, borrar lo tuyo y *Novedades* de todos los tablones |
+| Correo | Leer, responder, enviar y borrar |
+| Boletines, Noticias, Directorio | Consultar |
+| Muro | Leer, escribir y votar la encuesta |
+| Sala | Leer y escribir en la sala del nodo, y ver las que oye |
+| Partidas | Ajedrez y damas contra el bot u otra persona, tocando el tablero |
+| Minijuegos | Wordle, ahorcado, blackjack, trivia y el ranking |
+| Archivos | ANSI, BMP y WAV de hasta 4 KB, si el firmware incluye archivos |
+| Perfil y nodo | Alias, biografía, idioma, avisos y estado del nodo |
+
+- Al entrar, la radio envía un anuncio (a la malla si la BBS no es vecina directa):
+  una BBS no contesta a quien no ha oído desde que arrancó.
+- Cada sección se lee al abrirla y después solo con *Actualizar*, para no ocupar la radio.
+- Publicar, enviar, jugar y borrar no se reintentan. Si falta la confirmación,
+  comprueba si llegó antes de repetir.
+- Borrar publicaciones ajenas como SysOp no se puede desde esta vista.
+- Las líneas del protocolo no se guardan ni llegan al chat, a los bots, a MQTT ni
+  a las notificaciones.
 
 El cliente es `bbs-core` (MIT), copiado en `frontend/src/firmware/bbs/core`. Se
 actualiza con:

@@ -10,14 +10,17 @@ const post = <T>(url: string, body?: unknown) =>
 
 export const bbsApi = {
   openSession: (publicKey: string) =>
-    post<{ session: string; first_sequence: number }>(`/bbs/${publicKey}/session`),
+    post<{ session: string; first_sequence: number; settle_seconds?: number }>(
+      `/bbs/${publicKey}/session`
+    ),
   send: (publicKey: string, session: string, line: string) =>
     post<{ status: string }>(`/bbs/${publicKey}/send`, { session, line }),
 };
 
 /** bbs-core's transport over this server: REST to send, WebSocket to receive. */
 export class RemoteTermBbsTransport implements BbsTransport {
-  readonly mode = 'remoteterm';
+  /** The `ble-` prefix makes bbs-core pace file transfers for a radio link. */
+  readonly mode = 'ble-remoteterm';
   status: BbsTransportStatus = 'disconnected';
   requestSession?: object;
   private session = '';
@@ -36,6 +39,9 @@ export class RemoteTermBbsTransport implements BbsTransport {
       const opened = await bbsApi.openSession(this.publicKey);
       this.session = opened.session;
       this.sequence = opened.first_sequence;
+      // The BBS answers only to nodes it has heard: let the advert reach it first.
+      const wait = (opened.settle_seconds ?? 0) * 1000;
+      if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
     } catch (err) {
       this.status = 'disconnected';
       throw err;

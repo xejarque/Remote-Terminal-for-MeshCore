@@ -1,8 +1,13 @@
 """BBS lines stay out of the chat and are never stored."""
 
-from unittest.mock import patch
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from app.repository import MessageRepository
+from app.routers.bbs import open_bbs_session
 from app.services import bbs
 from app.services.dm_ingest import ingest_fallback_direct_message
 
@@ -36,3 +41,25 @@ def test_newer_session_replaces_the_older():
     assert not bbs.is_current_session("ab" * 32, first)
     assert bbs.is_current_session("ab" * 32, second)
     assert first_seq != second_seq
+
+
+@pytest.mark.parametrize(("path_len", "mode"), [(0, "zero_hop"), (2, "flood"), (-1, "flood")])
+async def test_session_announces_us_first(path_len, mode):
+    """A BBS answers only to nodes whose advert it has heard."""
+    bbs.reset_state()
+
+    @asynccontextmanager
+    async def operation(_name):
+        yield "mc"
+
+    contact = SimpleNamespace(public_key="ab" * 32, direct_path_len=path_len)
+    radio = MagicMock(radio_operation=operation)
+    with (
+        patch("app.routers.bbs.radio_manager", radio),
+        patch("app.routers.bbs._bbs_contact", AsyncMock(return_value=contact)),
+        patch("app.routers.bbs.send_advertisement", AsyncMock(return_value=True)) as advert,
+    ):
+        opened = await open_bbs_session(contact.public_key)
+    advert.assert_awaited_once_with("mc", force=True, mode=mode)
+    assert opened.settle_seconds > 0
+    assert bbs.is_current_session(contact.public_key, opened.session)

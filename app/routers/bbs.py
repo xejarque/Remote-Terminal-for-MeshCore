@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from meshcore import EventType
 from pydantic import BaseModel, Field
 
+from app.radio_sync import send_advertisement
 from app.repository import AmbiguousPublicKeyPrefixError, ContactRepository
 from app.services import bbs
 from app.services.radio_runtime import radio_runtime as radio_manager
@@ -23,9 +24,15 @@ def _next_timestamp() -> int:
     return _last_timestamp
 
 
+# Time for our advert to get on air before the BBS receives the first line.
+_SETTLE_DIRECT_SECONDS = 3
+_SETTLE_ROUTED_SECONDS = 6
+
+
 class BbsSessionResponse(BaseModel):
     session: str
     first_sequence: int
+    settle_seconds: int
 
 
 class BbsLineRequest(BaseModel):
@@ -51,9 +58,23 @@ async def _bbs_contact(public_key: str):
 
 @router.post("/{public_key}/session", response_model=BbsSessionResponse)
 async def open_bbs_session(public_key: str) -> BbsSessionResponse:
+    """Start a session and announce ourselves.
+
+    A BBS answers only to nodes whose advert it has heard since it booted; anyone
+    else gets neither a reply nor an ACK.
+    """
+    radio_manager.require_connected()
     contact = await _bbs_contact(public_key)
+    direct = contact.direct_path_len == 0
+    async with radio_manager.radio_operation("bbs_advert") as mc:
+        if not await send_advertisement(mc, force=True, mode="zero_hop" if direct else "flood"):
+            raise HTTPException(status_code=422, detail="The radio could not send its advert")
     session, first = bbs.open_session(contact.public_key)
-    return BbsSessionResponse(session=session, first_sequence=first)
+    return BbsSessionResponse(
+        session=session,
+        first_sequence=first,
+        settle_seconds=_SETTLE_DIRECT_SECONDS if direct else _SETTLE_ROUTED_SECONDS,
+    )
 
 
 @router.post("/{public_key}/send", response_model=BbsLineResponse)

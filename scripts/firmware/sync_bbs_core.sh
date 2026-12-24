@@ -14,7 +14,7 @@ target="$repo_root/frontend/src/firmware/bbs/core"
 [[ -f "$package/client.ts" ]] || { echo "bbs-core not found in $package" >&2; exit 1; }
 
 mkdir -p "$target"
-for name in client community game-rules game-view multipart protocol transport; do
+for name in ansi-art client community doors-view errors game-rules game-view media-preview multipart protocol rooms station-meters transport; do
   # Checked upstream with other compiler options (this app forbids unused parameters).
   { echo '// @ts-nocheck: vendored file'; cat "$package/$name.ts"; } > "$target/$name.ts"
 done

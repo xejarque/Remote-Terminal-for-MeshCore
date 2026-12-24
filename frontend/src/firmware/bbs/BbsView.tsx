@@ -1,98 +1,145 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Button } from '../../components/ui/button';
 import { Input } from '../../components/ui/input';
 import { toast } from '../../components/ui/sonner';
-import type { Contact } from '../../types';
+import { CONTACT_TYPE_REPEATER, CONTACT_TYPE_ROOM, type Contact } from '../../types';
 import { useLang, type StringKey } from '../i18n';
+import { BbsDoors } from './BbsDoors';
+import { BbsFiles } from './BbsFiles';
 import { BbsGames } from './BbsGames';
+import { BbsProfile } from './BbsProfile';
+import { BbsRoom } from './BbsRoom';
 import { BbsBoards, BbsBulletins, BbsDirectory, BbsMail, BbsNews, BbsWall } from './BbsSections';
-import { BbsClient, type BbsHelloInfo } from './core/client';
+import { BbsClient, PASS_MAX_LENGTH, type BbsHelloInfo } from './core/client';
+import { refusalCode } from './core/errors';
+import { bbsErrorText } from './errors';
 import { RemoteTermBbsTransport } from './transport';
-import type { RunBbs } from './types';
+import type { RunBbs, SectionProps } from './types';
 
-const BBS_NAME = /(\bBBS$|ZBBS)/i;
+const BBS_NAME = /\bz?bbs\b/i;
 
 const TABS = {
   boards: ['bbsBoards', BbsBoards],
   mail: ['bbsMail', BbsMail],
-  users: ['bbsDirectory', BbsDirectory],
   bulletins: ['bbsBulletins', BbsBulletins],
-  news: ['bbsNews', BbsNews],
   wall: ['bbsWall', BbsWall],
+  room: ['bbsRoom', BbsRoom],
   games: ['bbsGames', BbsGames],
-} as const satisfies Record<string, readonly [StringKey, unknown]>;
+  doors: ['bbsDoors', BbsDoors],
+  news: ['bbsNews', BbsNews],
+  files: ['bbsFiles', BbsFiles],
+  users: ['bbsDirectory', BbsDirectory],
+  profile: ['bbsProfile', BbsProfile],
+} as const satisfies Record<string, readonly [StringKey, ComponentType<SectionProps>]>;
+type Tab = keyof typeof TABS;
 
 interface Link {
   client: BbsClient;
-  hello: BbsHelloInfo;
-  publicKey: string;
+  /** Null while a private BBS waits for its password. */
+  hello: BbsHelloInfo | null;
+}
+
+/** Nodes that can be a BBS: it adverts as a chat contact, never as the repeater that hosts it. */
+function bbsCandidates(contacts: Contact[], showAll: boolean) {
+  const hops = (c: Contact) => (c.direct_path_len >= 0 ? c.direct_path_len : Infinity);
+  return contacts
+    .filter((c) => c.public_key.length === 64 && !c.is_meshtastic)
+    .filter((c) => c.type !== CONTACT_TYPE_REPEATER && c.type !== CONTACT_TYPE_ROOM)
+    .filter((c) => showAll || BBS_NAME.test(c.name ?? ''))
+    .sort((a, b) => {
+      const [x, y] = [hops(a), hops(b)];
+      return x === y ? (b.last_advert ?? 0) - (a.last_advert ?? 0) : x - y;
+    });
 }
 
 export function BbsView({ contacts }: { contacts: Contact[] }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [selected, setSelected] = useState('');
   const [showAll, setShowAll] = useState(false);
   const [link, setLink] = useState<Link | null>(null);
-  const [authed, setAuthed] = useState(false);
   const [password, setPassword] = useState('');
-  const [tab, setTab] = useState<keyof typeof TABS>('boards');
+  const [tab, setTab] = useState<Tab>('boards');
+  const [opened, setOpened] = useState<Tab[]>(['boards']);
   const [busy, setBusy] = useState(false);
   const clientRef = useRef<BbsClient | null>(null);
-  const busyRef = useRef(false);
+  // Work of a call that was hung up is dropped, and its late results ignored.
+  const call = useRef(0);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const waiting = useRef(0);
 
-  useEffect(
-    () => () => {
-      void clientRef.current?.disconnect();
-    },
-    []
-  );
+  const hangUp = useCallback(() => {
+    call.current++;
+    queue.current = Promise.resolve();
+    waiting.current = 0;
+    setBusy(false);
+    setLink(null);
+    void clientRef.current?.disconnect();
+    clientRef.current = null;
+  }, []);
+  useEffect(() => hangUp, [hangUp]);
 
   // One exchange at a time: LoRa is a single slow channel.
-  const run = useCallback<RunBbs>(async (action) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    try {
-      await action();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  }, []);
-
-  const candidates = contacts
-    .filter((c) => c.public_key.length === 64 && !c.is_meshtastic)
-    .filter((c) => showAll || BBS_NAME.test(c.name ?? ''))
-    .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
-
-  const connect = () =>
-    run(async () => {
-      await clientRef.current?.disconnect();
-      setLink(null);
-      setAuthed(false);
-      const transport = new RemoteTermBbsTransport(selected);
-      const client = new BbsClient(transport, {
-        serialize: true,
-        nextSequence: transport.nextSequence,
+  const run = useCallback<RunBbs>(
+    (action, { write = false } = {}) => {
+      const mine = call.current;
+      waiting.current++;
+      setBusy(true);
+      const result = queue.current.then(async () => {
+        if (mine !== call.current) return false;
+        try {
+          await action();
+          return mine === call.current;
+        } catch (err) {
+          if (mine === call.current) toast.error(bbsErrorText(err, lang, write));
+          return false;
+        } finally {
+          if (mine === call.current && --waiting.current === 0) setBusy(false);
+        }
       });
-      clientRef.current = client;
-      await client.connect();
-      setLink({ client, hello: await client.hello(), publicKey: selected });
-    });
+      queue.current = result;
+      return result;
+    },
+    [lang]
+  );
 
-  const login = () => {
-    if (!link) return;
+  const connect = () => {
+    hangUp();
+    const mine = call.current;
+    const transport = new RemoteTermBbsTransport(selected);
+    const client = new BbsClient(transport, {
+      serialize: true,
+      nextSequence: transport.nextSequence,
+    });
+    clientRef.current = client;
+    setTab('boards');
+    setOpened(['boards']);
     void run(async () => {
-      await link.client.pass(password);
-      setPassword('');
-      setAuthed(true);
+      await client.connect();
+      if (mine !== call.current) {
+        await client.disconnect();
+        return;
+      }
+      let hello: BbsHelloInfo | null = null;
+      try {
+        hello = await client.hello();
+      } catch (err) {
+        // A private BBS refuses even the greeting until the password is given
+        if (refusalCode(err) !== 'AUTH_REQ') throw err;
+      }
+      if (mine === call.current) setLink({ client, hello });
     });
   };
 
-  const needsPassword = link?.hello.access === 'private' && !authed;
-  const Section = TABS[tab][1];
+  const login = ({ client }: Link) =>
+    run(async () => {
+      if (!client.authenticated) await client.pass(password);
+      const hello = await client.hello();
+      setPassword('');
+      setLink((current) => (current?.client === client ? { client, hello } : current));
+    });
+
+  const candidates = bbsCandidates(contacts, showAll);
+  const hello = link?.hello;
 
   return (
     <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -102,77 +149,104 @@ export function BbsView({ contacts }: { contacts: Contact[] }) {
           className="h-9 min-w-[12rem] rounded-md border border-input bg-background px-2 text-sm"
           aria-label={t('bbsChoose')}
           value={selected}
-          onChange={(e) => setSelected(e.target.value)}
+          onChange={(e) => {
+            hangUp();
+            setSelected(e.target.value);
+          }}
         >
           <option value="">{t('bbsChoose')}</option>
           {candidates.map((contact) => (
             <option key={contact.public_key} value={contact.public_key}>
               {contact.name || contact.public_key.slice(0, 12)}
+              {contact.direct_path_len >= 0 && ` · ${t('bbsHops')}: ${contact.direct_path_len}`}
             </option>
           ))}
         </select>
-        <Button type="button" size="sm" disabled={busy || !selected} onClick={connect}>
-          {t('bbsConnect')}
-        </Button>
+        {link || busy ? (
+          <Button type="button" size="sm" variant="outline" onClick={hangUp}>
+            {t('bbsHangUp')}
+          </Button>
+        ) : (
+          <Button type="button" size="sm" disabled={!selected} onClick={connect}>
+            {t('bbsConnect')}
+          </Button>
+        )}
         <label className="flex items-center gap-1 text-xs text-muted-foreground">
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
           {t('bbsShowAll')}
         </label>
       </div>
+      {!link && (
+        <p className="max-w-prose text-sm text-muted-foreground">
+          {candidates.length === 0 ? t('bbsNone') : t('bbsConnectHelp')}
+        </p>
+      )}
       {busy && <p className="animate-pulse text-xs text-muted-foreground">{t('waitingReply')}</p>}
-      {link && (
+      {link && !hello && (
+        <form
+          className="flex gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void login(link);
+          }}
+        >
+          <Input
+            className="h-8 w-48"
+            type="password"
+            autoComplete="off"
+            maxLength={PASS_MAX_LENGTH}
+            aria-label={t('bbsPassword')}
+            placeholder={t('bbsPassword')}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Button type="submit" size="sm" disabled={busy || !password}>
+            {t('bbsLogin')}
+          </Button>
+        </form>
+      )}
+      {link && hello && (
         <>
           <div className="text-sm">
-            <p className="font-medium">{link.hello.nodeName}</p>
-            <p className="text-muted-foreground">{link.hello.motd}</p>
-            <p className="text-xs">
-              {t('bbsMail')}: {link.hello.unreadMail} · {t('bbsYourTurn')}:{' '}
-              {link.hello.pendingTurns}
+            <p className="font-medium">{hello.motd}</p>
+            <p className="text-xs text-muted-foreground">
+              {t('bbsHandle')}: {hello.handle} · {t('bbsMail')}: {hello.unreadMail} ·{' '}
+              {t('bbsPendingTurns')}: {hello.pendingTurns}
             </p>
           </div>
-          {needsPassword ? (
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                login();
-              }}
-            >
-              <Input
-                className="h-8 w-48"
-                type="password"
-                autoComplete="off"
-                maxLength={16}
-                aria-label={t('bbsPassword')}
-                placeholder={t('bbsPassword')}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <Button type="submit" size="sm" disabled={busy || !password}>
-                {t('bbsLogin')}
+          <div className="flex flex-wrap gap-1" role="tablist">
+            {(Object.keys(TABS) as Tab[]).map((key) => (
+              <Button
+                key={key}
+                role="tab"
+                aria-selected={tab === key}
+                type="button"
+                size="sm"
+                variant={tab === key ? 'default' : 'outline'}
+                onClick={() => {
+                  setTab(key);
+                  setOpened((tabs) => (tabs.includes(key) ? tabs : [...tabs, key]));
+                }}
+              >
+                {t(TABS[key][0])}
               </Button>
-            </form>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-1" role="tablist">
-                {(Object.keys(TABS) as (keyof typeof TABS)[]).map((key) => (
-                  <Button
-                    key={key}
-                    role="tab"
-                    aria-selected={tab === key}
-                    type="button"
-                    size="sm"
-                    variant={tab === key ? 'default' : 'outline'}
-                    onClick={() => setTab(key)}
-                  >
-                    {t(TABS[key][0])}
-                  </Button>
-                ))}
+            ))}
+          </div>
+          {/* Opened sections stay mounted: reading them again costs airtime */}
+          {opened.map((key) => {
+            const Section = TABS[key][1];
+            return (
+              <div key={key} role="tabpanel" aria-label={t(TABS[key][0])} hidden={tab !== key}>
+                <Section
+                  client={link.client}
+                  hello={hello}
+                  onHandle={(handle) => setLink({ ...link, hello: { ...hello, handle } })}
+                  run={run}
+                  busy={busy}
+                />
               </div>
-              {/* A new BBS starts every section empty */}
-              <Section key={link.publicKey} client={link.client} run={run} busy={busy} />
-            </>
-          )}
+            );
+          })}
         </>
       )}
     </div>
