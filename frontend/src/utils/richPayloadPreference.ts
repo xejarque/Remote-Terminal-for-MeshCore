@@ -1,25 +1,21 @@
-// Browser-local preference for rendering MeshCore Open rich-chat payloads
-// (Giphy GIFs and emoji reactions) instead of their raw encoded text. This is
-// a pure display tweak, stored per-browser in localStorage. GIF rendering
-// fetches images from media.giphy.com, so it is off by default.
+// Browser-local preference for rendering GIFs (MeshCore Open payloads and Giphy
+// links) and emoji reactions instead of their raw text. A pure display tweak,
+// stored per-browser in localStorage. GIF rendering fetches images from
+// media.giphy.com; this fork shows them unless switched off.
 
 export const RENDER_RICH_PAYLOADS_KEY = 'remoteterm-render-rich-payloads';
 
 export function getSavedRenderRichPayloads(): boolean {
   try {
-    return localStorage.getItem(RENDER_RICH_PAYLOADS_KEY) === 'true';
+    return localStorage.getItem(RENDER_RICH_PAYLOADS_KEY) !== 'false';
   } catch {
-    return false;
+    return true;
   }
 }
 
 export function setSavedRenderRichPayloads(enabled: boolean): void {
   try {
-    if (enabled) {
-      localStorage.setItem(RENDER_RICH_PAYLOADS_KEY, 'true');
-    } else {
-      localStorage.removeItem(RENDER_RICH_PAYLOADS_KEY);
-    }
+    localStorage.setItem(RENDER_RICH_PAYLOADS_KEY, String(enabled));
   } catch {
     // localStorage may be unavailable
   }

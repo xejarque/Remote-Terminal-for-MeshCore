@@ -18,6 +18,7 @@ import {
 import {
   giphyUrlForId,
   parseGif,
+  parseGiphyLink,
   parseReaction,
   splitReplyMention,
 } from '../utils/meshcoreOpenPayloads';
@@ -61,7 +62,7 @@ interface MessageListProps {
   preSorted?: boolean;
 }
 
-// Renders a MeshCore Open GIF payload, falling back to the raw text on load error.
+// Renders a GIF payload or Giphy link, falling back to the raw text on load error.
 function GifPayload({ gifId, rawText }: { gifId: string; rawText: string }) {
   const [failed, setFailed] = useState(false);
   if (failed) {
@@ -100,7 +101,7 @@ function ReactionPayload({ emoji }: { emoji: string }) {
 
 // Render a bare payload body (no reply prefix) into its rich node, or null.
 function renderPayloadBody(body: string): ReactNode | null {
-  const gifId = parseGif(body);
+  const gifId = parseGif(body) ?? parseGiphyLink(body);
   if (gifId) {
     return <GifPayload gifId={gifId} rawText={body} />;
   }

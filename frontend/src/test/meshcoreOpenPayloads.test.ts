@@ -9,9 +9,28 @@ import {
   REACTION_EMOJIS,
   giphyUrlForId,
   parseGif,
+  parseGiphyLink,
   parseReaction,
   splitReplyMention,
 } from '../utils/meshcoreOpenPayloads';
+
+describe('parseGiphyLink', () => {
+  it('takes the id from the links clients send', () => {
+    expect(parseGiphyLink('https://giphy.com/gifs/SyHmRkW8I8KyWPFf3C')).toBe('SyHmRkW8I8KyWPFf3C');
+    expect(parseGiphyLink('https://giphy.com/gifs/cat-happy-abc123')).toBe('abc123');
+    expect(parseGiphyLink('https://media.giphy.com/media/abc123/giphy.gif')).toBe('abc123');
+    expect(parseGiphyLink('https://media2.giphy.com/media/v1.Y2lkPTc5/abc123/200.webp?cid=x')).toBe(
+      'abc123'
+    );
+    expect(parseGiphyLink('https://i.giphy.com/abc123.gif')).toBe('abc123');
+  });
+
+  it('ignores other hosts and links inside a sentence', () => {
+    expect(parseGiphyLink('https://giphy.com.evil.example/gifs/abc123')).toBeNull();
+    expect(parseGiphyLink('https://evil.example/media/abc123/giphy.gif')).toBeNull();
+    expect(parseGiphyLink('look https://giphy.com/gifs/abc123')).toBeNull();
+  });
+});
 
 describe('parseGif', () => {
   it('parses a g:<id> payload', () => {
