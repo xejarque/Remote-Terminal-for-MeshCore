@@ -1,0 +1,238 @@
+/* The seven looks of zephbbs-app (app.forma). */
+.bbs,
+.bbs [data-look='phosphor'] {
+  --bbs-bg: #030d07;
+  --bbs-horizon: #06190d;
+  --bbs-surface: #07180d;
+  --bbs-raise: #103019;
+  --bbs-ink: #7dfca4;
+  --bbs-hi: #dcffe6;
+  --bbs-dim: #62bd80;
+  --bbs-line: #24743f;
+  --bbs-sel: #3dff7a;
+  --bbs-selink: #03110a;
+  --bbs-bar: #0d3319;
+  --bbs-barink: #dcffe6;
+  --bbs-accent: #ffb84d;
+  --bbs-key: #7fd4ff;
+  --bbs-ok: #3dff7a;
+  --bbs-warn: #ffd166;
+  --bbs-err: #ff8f8f;
+  --bbs-shade: rgba(0, 0, 0, 0.75);
+  --bbs-scan: rgba(0, 0, 0, 0.18);
+  --bbs-halo: rgba(61, 255, 122, 0.55);
+  --bbs-band: transparent;
+  --bbs-tabbar: #0d3319;
+  --bbs-tab1: #7dfca4;
+  --bbs-tab2: #7dfca4;
+  --bbs-tab3: #7dfca4;
+  --bbs-tab4: #7dfca4;
+  --bbs-tab5: #7dfca4;
+  --bbs-tabink: #03110a;
+  --bbs-panel: 6px 6px 0 var(--bbs-shade);
+  --bbs-frame: 2px;
+  --bbs-wood-light: #cdb68f;
+  --bbs-wood-dark: #9a7250;
+  --bbs-square-ink: #2e2012;
+  --bbs-wood-frame: #4a3220;
+  --bbs-last-move-tint: rgba(255, 221, 51, 0.34);
+  --bbs-picked-tint: rgba(46, 160, 67, 0.55);
+  --bbs-move-dot: rgba(20, 20, 20, 0.34);
+  --bbs-check-glow: rgba(239, 68, 68, 0.95);
+  --bbs-on-tone: #ffffff;
+  --bbs-tone-win: #1a7f37;
+  --bbs-tone-lose: #cf222e;
+  --bbs-tone-check: #a34200;
+  --bbs-tone-wait: #57606a;
+  --bbs-tile-hit: #4a7d45;
+  --bbs-tile-near: #8f7508;
+  --bbs-tile-miss: #3a3a3c;
+  --bbs-felt-green: #174f34;
+  --bbs-felt-edge: #0f3523;
+  --bbs-chalk: #f5f1e6;
+}
+.bbs[data-look='amber'],
+.bbs [data-look='amber'] {
+  --bbs-bg: #0d0700;
+  --bbs-horizon: #1d1002;
+  --bbs-surface: #1a0f02;
+  --bbs-raise: #332006;
+  --bbs-ink: #ffb733;
+  --bbs-hi: #ffe9bd;
+  --bbs-dim: #cc953c;
+  --bbs-line: #8a5f10;
+  --bbs-sel: #ffb000;
+  --bbs-selink: #170c00;
+  --bbs-bar: #3b2505;
+  --bbs-barink: #ffe9bd;
+  --bbs-accent: #ffe066;
+  --bbs-key: #ff9f73;
+  --bbs-ok: #d6e05a;
+  --bbs-warn: #ffd866;
+  --bbs-err: #ff8f7a;
+  --bbs-halo: rgba(255, 176, 0, 0.55);
+  --bbs-tabbar: #3b2505;
+  --bbs-tab1: #ffb733;
+  --bbs-tab2: #ffb733;
+  --bbs-tab3: #ffb733;
+  --bbs-tab4: #ffb733;
+  --bbs-tab5: #ffb733;
+  --bbs-tabink: #170c00;
+}
+.bbs[data-look='ansi'],
+.bbs [data-look='ansi'] {
+  --bbs-bg: #000074;
+  --bbs-horizon: #000074;
+  --bbs-surface: #0000a8;
+  --bbs-raise: #0a2fd0;
+  --bbs-ink: #e8ecff;
+  --bbs-hi: #ffffff;
+  --bbs-dim: #b3c0ff;
+  --bbs-line: #54e0ff;
+  --bbs-sel: #00c4c4;
+  --bbs-selink: #00002b;
+  --bbs-bar: #c4c4c4;
+  --bbs-barink: #00002b;
+  --bbs-accent: #ffff55;
+  --bbs-key: #5dff5d;
+  --bbs-ok: #5dff5d;
+  --bbs-warn: #ffff55;
+  --bbs-err: #ffb0a8;
+  --bbs-shade: #000000;
+  --bbs-scan: rgba(0, 0, 0, 0.12);
+  --bbs-halo: rgba(84, 224, 255, 0.35);
+  --bbs-tabbar: #c4c4c4;
+  --bbs-tab1: #00002b;
+  --bbs-tab2: #00002b;
+  --bbs-tab3: #00002b;
+  --bbs-tab4: #00002b;
+  --bbs-tab5: #00002b;
+  --bbs-tabink: #ffffff;
+  --bbs-panel:
+    inset 0 0 0 3px var(--bbs-surface), inset 0 0 0 4px var(--bbs-line), 8px 8px 0 var(--bbs-shade);
+  --bbs-frame: 1px;
+}
+.bbs[data-look='micro'],
+.bbs [data-look='micro'] {
+  --bbs-bg: #5142a4;
+  --bbs-horizon: #5142a4;
+  --bbs-surface: #372a80;
+  --bbs-raise: #4a3c9e;
+  --bbs-ink: #cbc4ff;
+  --bbs-hi: #ffffff;
+  --bbs-dim: #d2cbff;
+  --bbs-line: #a79dff;
+  --bbs-sel: #a79dff;
+  --bbs-selink: #1d1250;
+  --bbs-bar: #2a1f68;
+  --bbs-barink: #ffffff;
+  --bbs-accent: #f4e685;
+  --bbs-key: #92ecd0;
+  --bbs-ok: #a4ec9f;
+  --bbs-warn: #f4e685;
+  --bbs-err: #ffb6ab;
+  --bbs-shade: rgba(29, 18, 80, 0.55);
+  --bbs-scan: rgba(0, 0, 0, 0.13);
+  --bbs-halo: rgba(167, 157, 255, 0.4);
+  --bbs-tabbar: #2a1f68;
+  --bbs-tab1: #ffffff;
+  --bbs-tab2: #ffffff;
+  --bbs-tab3: #ffffff;
+  --bbs-tab4: #ffffff;
+  --bbs-tab5: #ffffff;
+  --bbs-tabink: #1d1250;
+}
+.bbs[data-look='teletext'],
+.bbs [data-look='teletext'] {
+  --bbs-bg: #000000;
+  --bbs-horizon: #000000;
+  --bbs-surface: #000000;
+  --bbs-raise: #23232b;
+  --bbs-ink: #ffffff;
+  --bbs-hi: #ffff00;
+  --bbs-dim: #4fe6e6;
+  --bbs-line: #4763ff;
+  --bbs-sel: #ffff00;
+  --bbs-selink: #000000;
+  --bbs-bar: #0000c8;
+  --bbs-barink: #ffff00;
+  --bbs-accent: #00ff00;
+  --bbs-key: #ff86ff;
+  --bbs-ok: #00ff00;
+  --bbs-warn: #ffff00;
+  --bbs-err: #ff7a70;
+  --bbs-shade: transparent;
+  --bbs-scan: rgba(0, 0, 0, 0.16);
+  --bbs-halo: transparent;
+  --bbs-tabbar: #000000;
+  --bbs-tab1: #ff6a5c;
+  --bbs-tab2: #00ff00;
+  --bbs-tab3: #ffff00;
+  --bbs-tab4: #00ffff;
+  --bbs-tab5: #ff86ff;
+  --bbs-tabink: #000000;
+  --bbs-panel: none;
+}
+.bbs[data-look='paper'],
+.bbs [data-look='paper'] {
+  --bbs-bg: #f7f5ea;
+  --bbs-horizon: #f7f5ea;
+  --bbs-surface: #fffef8;
+  --bbs-raise: #dcebd6;
+  --bbs-ink: #1d2b21;
+  --bbs-hi: #07160c;
+  --bbs-dim: #4a5c4f;
+  --bbs-line: #789880;
+  --bbs-sel: #1c6438;
+  --bbs-selink: #ffffff;
+  --bbs-bar: #1c6438;
+  --bbs-barink: #ffffff;
+  --bbs-accent: #a03020;
+  --bbs-key: #1b4fa0;
+  --bbs-ok: #1c6438;
+  --bbs-warn: #7a5200;
+  --bbs-err: #b3261e;
+  --bbs-shade: rgba(40, 70, 50, 0.22);
+  --bbs-scan: transparent;
+  --bbs-halo: transparent;
+  --bbs-band: #dfeeda;
+  --bbs-tabbar: #1c6438;
+  --bbs-tab1: #ffffff;
+  --bbs-tab2: #ffffff;
+  --bbs-tab3: #ffffff;
+  --bbs-tab4: #ffffff;
+  --bbs-tab5: #ffffff;
+  --bbs-tabink: #1c6438;
+  --bbs-panel: 3px 3px 0 var(--bbs-shade);
+  --bbs-frame: 1px;
+}
+.bbs[data-look='synth'],
+.bbs [data-look='synth'] {
+  --bbs-bg: #120422;
+  --bbs-horizon: #4a0f5e;
+  --bbs-surface: #1d0a35;
+  --bbs-raise: #3a1665;
+  --bbs-ink: #f1d8ff;
+  --bbs-hi: #ffffff;
+  --bbs-dim: #c6a3e4;
+  --bbs-line: #9450f0;
+  --bbs-sel: #ff5cc8;
+  --bbs-selink: #1a0420;
+  --bbs-bar: #34105c;
+  --bbs-barink: #7df9ff;
+  --bbs-accent: #ff8ade;
+  --bbs-key: #5ef2ff;
+  --bbs-ok: #6bffb8;
+  --bbs-warn: #ffe66d;
+  --bbs-err: #ff96a5;
+  --bbs-shade: rgba(255, 92, 200, 0.28);
+  --bbs-scan: rgba(0, 0, 0, 0.16);
+  --bbs-halo: rgba(255, 92, 200, 0.65);
+  --bbs-tabbar: #1d0a35;
+  --bbs-tab1: #ff8ade;
+  --bbs-tab2: #7df9ff;
+  --bbs-tab3: #ffe66d;
+  --bbs-tab4: #6bffb8;
+  --bbs-tab5: #c9a2ff;
+  --bbs-tabink: #1a0420;
+}

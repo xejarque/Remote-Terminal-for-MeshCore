@@ -19,6 +19,8 @@ for name in ansi-art client community doors-view errors game-rules game-view med
   { echo '// @ts-nocheck: vendored file'; cat "$package/$name.ts"; } > "$target/$name.ts"
 done
 cp "$source_repo/LICENSE" "$target/LICENSE"
+# The pixel font with the icons of its interface
+cp "$source_repo/assets/ZephTerm.ttf" "$source_repo/assets/ZephTerm-LICENSE.txt" "$target/"
 
 commit="$(git -C "$source_repo" rev-parse --short HEAD)"
 git -C "$source_repo" diff --quiet HEAD -- packages/bbs-core || commit="$commit (with local changes)"

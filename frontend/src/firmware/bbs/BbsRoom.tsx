@@ -1,129 +1,119 @@
 import { useState } from 'react';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
 import { toast } from '../../components/ui/sonner';
 import { useLang } from '../i18n';
-import { Compose, Empty, Load, Pager, textBudget, useFirstLoad } from './common';
-import {
-  BbsRooms,
-  ROOM_TEXT_MAX,
-  type KnownRoom,
-  type LocalRoom,
-  type RoomMessage,
-} from './core/rooms';
-import type { SectionProps } from './types';
+import { BbsRooms, ROOM_TEXT_MAX } from './core/rooms';
+import { useBbs, useBbsData, useBbsPages, useWrite } from './session';
+import { Btn, Loaded, Pager, Panel, Row, TextField, WritePanel, textBudget } from './ui';
+
+const PASSWORD_MAX = 19;
 
 /** The chat room of the BBS node, and the other rooms it hears. */
-export function BbsRoom({ client, run, busy }: SectionProps) {
+export function Room() {
   const { t } = useLang();
-  const [room, setRoom] = useState<LocalRoom | null>(null);
-  const [messages, setMessages] = useState<{
-    page: number;
-    totalPages: number;
-    messages: RoomMessage[];
-  } | null>(null);
-  const [heard, setHeard] = useState<KnownRoom[] | null>(null);
+  const { client, forget, setData } = useBbs();
+  const [writing, write] = useWrite();
   const [password, setPassword] = useState('');
   const rooms = new BbsRooms(client);
-
-  const load = (page = 1) =>
-    run(async () => {
-      const info = await rooms.info();
-      setRoom(info);
-      setMessages(info.on && info.canRead ? await rooms.read(page) : null);
-    });
-  useFirstLoad(load);
+  const room = useBbsData('room', () => rooms.info());
+  const heard = useBbsData('heardRooms', () => rooms.list(), { auto: false });
+  const info = room.value;
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <Load busy={busy} onClick={() => load(messages?.page ?? 1)} />
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={busy}
-          onClick={() => run(async () => setHeard(await rooms.list()))}
-        >
-          {t('bbsHeardRooms')}
-        </Button>
-      </div>
-      {room && !room.on && <p className="text-sm text-muted-foreground">{t('bbsRoomOff')}</p>}
-      {room?.on && (
-        <>
-          <p className="text-sm font-medium">
-            {room.name} ({room.posts})
-          </p>
-          <Empty show={messages?.messages.length === 0} />
-          {messages?.messages.map((message, i) => (
-            <p key={`${message.timestamp}-${i}`} className="break-words text-sm">
-              <span className="text-xs text-muted-foreground">
-                {new Date(message.timestamp * 1000).toLocaleString()}
-              </span>{' '}
-              <span className="font-semibold">{message.author}</span> {message.text}
-            </p>
-          ))}
-          {messages && (
-            <Pager
-              page={messages.page}
-              totalPages={messages.totalPages}
-              busy={busy}
-              onPage={load}
+    <>
+      {info?.on && info.canPost && (
+        <WritePanel
+          title={t('bbsNewPost')}
+          maxBytes={textBudget('ROOM_POST', ROOM_TEXT_MAX)}
+          onSend={async (text) => {
+            const sent = await write(() => rooms.post(text));
+            if (sent) {
+              toast.success(t('bbsSent'));
+              setData('page:roomPosts', 1);
+              forget('roomPosts:');
+            }
+            return sent;
+          }}
+        />
+      )}
+      <Panel title={info?.on ? info.name : t('bbsRoom')}>
+        <Loaded data={room}>
+          {({ on, canRead }) =>
+            !on ? (
+              <p className="bbs-text bbs-dim">{t('bbsRoomOff')}</p>
+            ) : canRead ? (
+              <RoomPosts rooms={rooms} />
+            ) : (
+              <p className="bbs-text bbs-dim">{t('bbsRoomClosed')}</p>
+            )
+          }
+        </Loaded>
+        {info?.on && info.access !== 'open' && !(info.canRead && info.canPost) && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (await write(() => rooms.signIn(password))) {
+                setPassword('');
+                void room.load();
+              }
+            }}
+          >
+            <TextField
+              label={t('bbsRoomPassword')}
+              type="password"
+              maxLength={PASSWORD_MAX}
+              value={password}
+              onChange={setPassword}
             />
-          )}
-          {!(room.canRead && room.canPost) && room.access !== 'open' && (
-            <form
-              className="flex gap-2"
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (await run(() => rooms.signIn(password))) {
-                  setPassword('');
-                  void load();
-                }
-              }}
-            >
-              <Input
-                className="h-8 w-48"
-                type="password"
-                autoComplete="off"
-                maxLength={19}
-                aria-label={t('bbsRoomPassword')}
-                placeholder={t('bbsRoomPassword')}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-              <Button type="submit" size="sm" disabled={busy || !password}>
+            <div className="bbs-actions">
+              <Btn type="submit" kind="main" icon="lock" disabled={writing || !password}>
                 {t('bbsLogin')}
-              </Button>
-            </form>
+              </Btn>
+            </div>
+          </form>
+        )}
+      </Panel>
+      <Panel title={t('bbsHeardRooms')}>
+        {heard.value === undefined && !heard.loading && (
+          <Row icon="door" label={t('bbsHeardRoomsAsk')} onClick={() => void heard.load()} />
+        )}
+        <Loaded data={heard} empty={(list) => list.length === 0}>
+          {(list) => (
+            <>
+              {list.map((entry) => (
+                <Row key={entry.pkHex} icon="door" label={entry.name} value={entry.pkHex} />
+              ))}
+            </>
           )}
-          {room.canPost && (
-            <Compose
-              label={t('bbsNewPost')}
-              busy={busy}
-              maxBytes={textBudget('ROOM_POST', ROOM_TEXT_MAX)}
-              onSend={async (text) => {
-                const sent = await run(() => rooms.post(text), { write: true });
-                if (sent) {
-                  toast.success(t('bbsSent'));
-                  void load();
-                }
-                return sent;
-              }}
-            />
-          )}
+        </Loaded>
+      </Panel>
+    </>
+  );
+}
+
+function RoomPosts({ rooms }: { rooms: BbsRooms }) {
+  const posts = useBbsPages('roomPosts', (page) => rooms.read(page));
+  return (
+    <Loaded data={posts} empty={(list) => list.messages.length === 0}>
+      {(list) => (
+        <>
+          {list.messages.map((message, i) => (
+            <article key={`${message.timestamp}-${i}`} className="bbs-post">
+              <header>
+                <span className="bbs-key">@{message.author}</span>
+                <span className="bbs-leader" />
+                <span className="bbs-dim">
+                  {new Date(message.timestamp * 1000).toLocaleString([], {
+                    dateStyle: 'short',
+                    timeStyle: 'short',
+                  })}
+                </span>
+              </header>
+              <p>{message.text}</p>
+            </article>
+          ))}
+          <Pager page={posts.page} totalPages={list.totalPages} onPage={posts.setPage} />
         </>
       )}
-      <Empty show={heard?.length === 0} />
-      {heard && heard.length > 0 && (
-        <ul className="list-disc pl-4 text-sm">
-          {heard.map((entry) => (
-            <li key={entry.pkHex}>
-              {entry.name} <span className="text-xs text-muted-foreground">{entry.pkHex}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    </Loaded>
   );
 }

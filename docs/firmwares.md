@@ -81,6 +81,11 @@ ven aquí al volver a conectar.
 ZephtaCore. Ofrece los contactos cuyo nombre contiene la palabra `BBS` o `ZBBS` y no
 elige ninguno solo. El repetidor que aloja la BBS es otro contacto y no contesta.
 
+Tiene el aspecto de `zephbbs-app`: su letra, sus siete temas y sus tableros. El icono
+de pantalla cambia el tema, el efecto CRT, la letra y el idioma; de fábrica, Fósforo con
+letra lisa, sin CRT y en español. Con teclado: `1` a `5`
+cambian de sección, `R` actualiza, `T` cambia de tema y `Esc` vuelve.
+
 | Sección | Qué permite |
 |---|---|
 | Tablones | Leer, publicar, borrar lo tuyo y *Novedades* de todos los tablones |
@@ -91,11 +96,13 @@ elige ninguno solo. El repetidor que aloja la BBS es otro contacto y no contesta
 | Partidas | Ajedrez y damas contra el bot u otra persona, tocando el tablero |
 | Minijuegos | Wordle, ahorcado, blackjack, trivia y el ranking |
 | Archivos | ANSI, BMP y WAV de hasta 4 KB, si el firmware incluye archivos |
-| Perfil y nodo | Alias, biografía, idioma, avisos y estado del nodo |
+| Tu perfil | Alias, biografía, idioma y avisos |
+| Señal | Batería, SNR, RSSI, vecinos y tiempo activo del nodo |
 
 - Al entrar, la radio envía un anuncio (a la malla si la BBS no es vecina directa):
   una BBS no contesta a quien no ha oído desde que arrancó.
 - Cada sección se lee al abrirla y después solo con *Actualizar*, para no ocupar la radio.
+  Contra el bot, el tablero vuelve a mirar solo unas pocas veces hasta ver su jugada.
 - Publicar, enviar, jugar y borrar no se reintentan. Si falta la confirmación,
   comprueba si llegó antes de repetir.
 - Borrar publicaciones ajenas como SysOp no se puede desde esta vista.

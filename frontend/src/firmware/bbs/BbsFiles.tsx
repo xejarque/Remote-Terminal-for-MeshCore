@@ -1,14 +1,12 @@
 import { useRef, useState } from 'react';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
 import { toast } from '../../components/ui/sonner';
 import { useLang } from '../i18n';
-import { Empty, Load, Pager, useFirstLoad } from './common';
 import { ansiArtLines } from './core/ansi-art';
-import type { BbsMediaDownload, BbsMediaSummary } from './core/client';
+import type { BbsMediaDownload } from './core/client';
 import { mediaPreviewSource } from './core/media-preview';
 import { MEDIA_CHUNK_BYTES, MEDIA_MAX_BYTES, type MediaKindName } from './core/protocol';
-import type { SectionProps } from './types';
+import { useBbs, useBbsData, useBbsPages, useWrite, type Screen } from './session';
+import { Btn, ConfirmBtn, Loaded, Pager, Panel, Row, TextField } from './ui';
 
 const EXTENSION: Record<string, string> = { ansi: 'ans', img: 'bmp', aud: 'wav' };
 /** The BBS answers one file request every four seconds. */
@@ -38,7 +36,7 @@ function Preview({ file }: { file: BbsMediaDownload }) {
   const { t } = useLang();
   if (file.info.kind === 'ansi') {
     return (
-      <pre className="overflow-x-auto bg-black p-2 text-xs leading-tight">
+      <pre className="overflow-x-auto bg-black p-2 leading-none">
         {ansiArtLines(new TextDecoder().decode(file.bytes)).map((runs, i) => (
           <div key={i}>
             {runs.map((piece, j) => (
@@ -52,12 +50,12 @@ function Preview({ file }: { file: BbsMediaDownload }) {
     );
   }
   const source = mediaPreviewSource(file.info.kind, file.bytes);
-  if (!source) return <p className="text-xs text-muted-foreground">{t('bbsNoPreview')}</p>;
+  if (!source) return <p className="bbs-dim">{t('bbsNoPreview')}</p>;
   return file.info.kind === 'img' ? (
     <img
       src={source}
       alt={file.info.title}
-      className="max-h-64 min-w-24"
+      className="max-h-96 min-w-48"
       style={{ imageRendering: 'pixelated' }}
     />
   ) : (
@@ -65,113 +63,132 @@ function Preview({ file }: { file: BbsMediaDownload }) {
   );
 }
 
-export function BbsFiles({ client, hello, run, busy }: SectionProps) {
+export function Files() {
   const { t } = useLang();
-  const [list, setList] = useState<{
-    page: number;
-    totalPages: number;
-    items: BbsMediaSummary[];
-  } | null>(null);
-  const [file, setFile] = useState<BbsMediaDownload | null>(null);
+  const { client, forget, open } = useBbs();
+  const [writing, write] = useWrite();
   const [title, setTitle] = useState('');
+  const [picked, setPicked] = useState<{ name: string; kind: MediaKindName; bytes: Uint8Array }>();
   const picker = useRef<HTMLInputElement>(null);
+  const files = useBbsPages('files', (page) => client.mediaListPage(page));
 
-  const load = (page = 1) => run(async () => setList(await client.mediaListPage(page)));
-  useFirstLoad(load);
-
-  const upload = async (picked: File) => {
-    if (picked.size < 1 || picked.size > MEDIA_MAX_BYTES) {
+  const pick = async (file: File) => {
+    if (file.size < 1 || file.size > MEDIA_MAX_BYTES) {
       toast.error(t('bbsFileSize'));
       return;
     }
-    const bytes = new Uint8Array(await picked.arrayBuffer());
-    const kind = kindOf(picked.name, bytes);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const kind = kindOf(file.name, bytes);
     if (!kind) {
       toast.error(t('bbsFileKind'));
       return;
     }
-    if (!window.confirm(`${t('bbsConfirmUpload')} ${duration(bytes.length)}`)) return;
-    const name = title.trim() || picked.name.replace(/\.[^.]+$/, '');
-    if (await run(() => client.mediaUpload(kind, name, bytes), { write: true })) {
-      toast.success(t('bbsSent'));
-      setTitle('');
-      void load();
-    }
+    setPicked({ name: file.name, kind, bytes });
+    setTitle(file.name.replace(/\.[^.]+$/, ''));
   };
 
   return (
-    <div className="space-y-2">
-      <Load busy={busy} onClick={() => load(list?.page ?? 1)} />
-      <Empty show={list?.items.length === 0} />
-      {list?.items.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          className="block w-full rounded border border-border px-2 py-1 text-left text-sm hover:bg-accent"
-          disabled={busy}
-          onClick={() => run(async () => setFile(await client.mediaDownload(item.id)))}
-        >
-          {item.title}{' '}
-          <span className="text-xs text-muted-foreground">
-            {item.kind} · {item.sizeBytes} B · {duration(item.sizeBytes)}
-          </span>
-        </button>
-      ))}
-      {list && <Pager page={list.page} totalPages={list.totalPages} busy={busy} onPage={load} />}
-      {file && (
-        <div className="space-y-2 rounded border border-border p-2 text-sm">
-          <p>
-            <span className="font-semibold">{file.info.title}</span> · {file.info.author}
-          </p>
-          <Preview file={file} />
-          <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => save(file)}>
-              {t('bbsDownload')}
-            </Button>
-            {file.info.author === hello.handle && (
-              <Button
-                type="button"
-                size="sm"
-                variant="destructive"
-                disabled={busy}
-                onClick={async () => {
-                  if (!window.confirm(t('bbsConfirmDeleteFile'))) return;
-                  if (!(await run(() => client.mediaDelete(file.info.id), { write: true }))) return;
-                  setFile(null);
-                  void load(list?.page ?? 1);
-                }}
-              >
-                {t('remove')}
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          className="h-8 w-48"
-          aria-label={t('bbsFileTitle')}
-          placeholder={t('bbsFileTitle')}
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-        />
-        <Button type="button" size="sm" disabled={busy} onClick={() => picker.current?.click()}>
-          {t('bbsUpload')}
-        </Button>
+    <>
+      <Panel title={t('bbsFiles')}>
+        <Loaded data={files} empty={(list) => list.items.length === 0}>
+          {(list) => (
+            <>
+              {list.items.map((item) => (
+                <Row
+                  key={item.id}
+                  icon="files"
+                  label={item.title}
+                  detail={`${EXTENSION[item.kind] ?? item.kind} · ${item.sizeBytes} B`}
+                  value={duration(item.sizeBytes)}
+                  onClick={() => open({ name: 'file', id: String(item.id), title: item.title })}
+                />
+              ))}
+              <Pager page={files.page} totalPages={list.totalPages} onPage={files.setPage} />
+            </>
+          )}
+        </Loaded>
+      </Panel>
+      <Panel title={t('bbsUpload')}>
+        <p className="bbs-text bbs-dim">{t('bbsFileHelp')}</p>
         <input
           ref={picker}
           type="file"
           className="hidden"
-          aria-label={t('bbsUpload')}
+          aria-label={t('bbsPickFile')}
           accept=".ans,.asc,.txt,.nfo,.bmp,.wav"
           onChange={(e) => {
-            const picked = e.target.files?.[0];
+            const file = e.target.files?.[0];
             e.target.value = '';
-            if (picked) void upload(picked);
+            if (file) void pick(file);
           }}
         />
-        <span className="text-xs text-muted-foreground">{t('bbsFileHelp')}</span>
-      </div>
-    </div>
+        {picked && <TextField label={t('bbsFileTitle')} value={title} onChange={setTitle} />}
+        <div className="bbs-actions">
+          <Btn icon="files" disabled={writing} onClick={() => picker.current?.click()}>
+            {picked?.name ?? t('bbsPickFile')}
+          </Btn>
+          {picked && (
+            <Btn
+              kind="main"
+              icon="send"
+              disabled={writing}
+              onClick={async () => {
+                const name = title.trim() || picked.name;
+                if (await write(() => client.mediaUpload(picked.kind, name, picked.bytes))) {
+                  toast.success(t('bbsSent'));
+                  setPicked(undefined);
+                  forget('files:');
+                }
+              }}
+            >
+              {writing ? t('bbsSending') : `${t('bbsSend')} (${duration(picked.bytes.length)})`}
+            </Btn>
+          )}
+        </div>
+      </Panel>
+    </>
+  );
+}
+
+export function FileItem({ screen }: { screen: Screen }) {
+  const { t } = useLang();
+  const { client, hello, forget, back } = useBbs();
+  const [writing, write] = useWrite();
+  const file = useBbsData(`file:${screen.id}`, () => client.mediaDownload(Number(screen.id)));
+  return (
+    <Panel title={screen.title ?? t('bbsFiles')}>
+      <Loaded data={file}>
+        {(value) => (
+          <>
+            <p className="bbs-text">
+              {t('bbsFrom')} <span className="bbs-key">@{value.info.author}</span>
+            </p>
+            <div className="px-2">
+              <Preview file={value} />
+            </div>
+            <div className="bbs-actions">
+              <Btn kind="main" icon="files" onClick={() => save(value)}>
+                {t('bbsDownload')}
+              </Btn>
+              {value.info.author === hello.handle && (
+                <ConfirmBtn
+                  kind="danger"
+                  icon="trash"
+                  disabled={writing}
+                  question={t('bbsConfirmDeleteFile')}
+                  onConfirm={async () => {
+                    if (!(await write(() => client.mediaDelete(value.info.id)))) return;
+                    forget('files:');
+                    back();
+                  }}
+                >
+                  {t('remove')}
+                </ConfirmBtn>
+              )}
+            </div>
+          </>
+        )}
+      </Loaded>
+    </Panel>
   );
 }

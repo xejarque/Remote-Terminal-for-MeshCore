@@ -1,391 +1,483 @@
-import { useState } from 'react';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
+import { useId, useState } from 'react';
 import { toast } from '../../components/ui/sonner';
 import { useLang } from '../i18n';
-import { Compose, Empty, Load, Pager, textBudget, useFirstLoad, utf8Length } from './common';
-import type {
-  BbsBoardPage,
-  BbsBoardSummary,
-  BbsBulletinDetail,
-  BbsBulletinSummary,
-  BbsFeedsSnapshot,
-  BbsMailDetail,
-  BbsMailItem,
-  BbsPostItem,
-  BbsUserSummary,
-} from './core/client';
-import { BbsCommunity, type BbsPoll, type WallPage } from './core/community';
-import type { SectionProps } from './types';
+import type { BbsBoardSummary, BbsMailItem, BbsPostItem } from './core/client';
+import { BbsCommunity } from './core/community';
+import { boardName } from './BbsHome';
+import { useBbs, useBbsData, useBbsPages, useWrite, type Screen } from './session';
+import {
+  Btn,
+  Compose,
+  ConfirmBtn,
+  Icon,
+  Loaded,
+  Meter,
+  Pager,
+  Panel,
+  Row,
+  TextField,
+  WritePanel,
+  textBudget,
+  utf8Length,
+} from './ui';
 
 // Sizes the firmware stores (BbsTypes.h)
 const POST_MAX = 128;
 const WALL_MAX = 100;
+const RECIPIENT_MAX = 31;
 
-export function BbsBoards({ client, hello, run, busy }: SectionProps) {
+function Post({ post, onDelete }: { post: BbsPostItem; onDelete?: () => void }) {
   const { t } = useLang();
-  const [boards, setBoards] = useState<BbsBoardSummary[] | null>(null);
-  const [board, setBoard] = useState<BbsBoardSummary | null>(null);
-  const [posts, setPosts] = useState<BbsBoardPage | null>(null);
-  const [latest, setLatest] = useState<{ board: BbsBoardSummary; posts: BbsPostItem[] }[]>([]);
-
-  const load = () => run(async () => setBoards(await client.listBoards()));
-  useFirstLoad(load);
-
-  const open = (target: BbsBoardSummary, page = 1) =>
-    run(async () => {
-      const result = await client.readBoardPage(target.id, page);
-      setLatest([]);
-      setBoard(target);
-      setPosts(result);
-    });
-
-  /** The start of the last posts of every board: one short reply per board. */
-  const whatsNew = () =>
-    run(async () => {
-      const list = await client.listBoards();
-      setBoards(list);
-      setBoard(null);
-      setLatest([]);
-      for (const entry of list.filter(({ postCount }) => postCount > 0)) {
-        const page = await client.readBoardPage(entry.id, 1, undefined, { preview: true });
-        setLatest((found) => [...found, { board: entry, posts: page.entries }]);
-      }
-    });
-
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <Load busy={busy} onClick={() => (board ? open(board, posts?.page) : load())} />
-        <Button type="button" size="sm" variant="outline" disabled={busy} onClick={whatsNew}>
-          {t('bbsWhatsNew')}
-        </Button>
-      </div>
-      <Empty show={boards?.length === 0} />
-      <div className="flex flex-wrap gap-1">
-        {boards?.map((entry) => (
-          <Button
-            key={entry.id}
-            type="button"
-            size="sm"
-            variant={board?.id === entry.id ? 'default' : 'outline'}
-            disabled={busy}
-            onClick={() => open(entry)}
-          >
-            {entry.name} ({entry.postCount})
-          </Button>
-        ))}
-      </div>
-      {latest.map((entry) => (
-        <div key={entry.board.id} className="text-sm">
-          <p className="font-medium">{entry.board.name}</p>
-          {entry.posts.map((post) => (
-            <p key={post.seq}>
-              <span className="font-semibold">{post.author}</span> {post.text}
-            </p>
-          ))}
-        </div>
-      ))}
-      {board && posts && (
-        <>
-          <Empty show={posts.entries.length === 0} />
-          {posts.entries.map((post) => (
-            <div key={post.seq} className="flex items-start gap-2 text-sm">
-              <p className="min-w-0 flex-1 break-words">
-                <span className="font-semibold">{post.author}</span> {post.pinned && '📌 '}
-                <span className="whitespace-pre-wrap">{post.text}</span>
-              </p>
-              {post.author === hello.handle && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy}
-                  onClick={async () => {
-                    if (!window.confirm(t('bbsConfirmDeletePost'))) return;
-                    const deleted = await run(
-                      // SysOp deletion uses a text command, which this link does not carry.
-                      () =>
-                        client.deleteBoardPost(board.id, post.seq, undefined, { asSysOp: false }),
-                      { write: true }
-                    );
-                    if (deleted) void open(board, posts.page);
-                  }}
-                >
-                  {t('remove')}
-                </Button>
-              )}
-            </div>
-          ))}
-          <Pager
-            page={posts.page}
-            totalPages={posts.totalPages}
-            busy={busy}
-            onPage={(page) => open(board, page)}
+    <article className="bbs-post">
+      <header>
+        <span className="bbs-key">@{post.author}</span>
+        {post.pinned && (
+          <span className="bbs-accent" title={t('bbsPinned')}>
+            <Icon name="pin" />
+          </span>
+        )}
+        <span className="bbs-leader" />
+        <span className="bbs-dim">#{post.seq}</span>
+        {onDelete && (
+          <ConfirmBtn
+            kind="quiet"
+            icon="trash"
+            aria-label={t('remove')}
+            title={t('remove')}
+            question={t('bbsConfirmDeletePost')}
+            onConfirm={onDelete}
           />
-          <Compose
-            key={board.id}
-            label={t('bbsNewPost')}
-            busy={busy}
-            maxBytes={textBudget(`POST:${board.id}:`, POST_MAX)}
-            onSend={async (text) => {
-              const sent = await run(() => client.postBoard(board.id, text), { write: true });
-              if (sent) {
-                toast.success(t('bbsSent'));
-                void open(board, posts.page);
-              }
-              return sent;
-            }}
-          />
-        </>
-      )}
-    </div>
+        )}
+      </header>
+      <p>{post.text}</p>
+    </article>
   );
 }
 
-export function BbsMail({ client, run, busy }: SectionProps) {
+export function Board({ screen }: { screen: Screen }) {
   const { t } = useLang();
-  const [list, setList] = useState<{
-    page: number;
-    totalPages: number;
-    entries: BbsMailItem[];
-  } | null>(null);
-  const [mail, setMail] = useState<BbsMailDetail | null>(null);
-  const [to, setTo] = useState('');
-
-  const load = (page = 1) => run(async () => setList(await client.listMailPage(page)));
-  useFirstLoad(load);
+  const { client, hello, forget, setData } = useBbs();
+  const [, write] = useWrite();
+  const id = Number(screen.id);
+  const key = `board:${id}`;
+  const posts = useBbsPages(key, (page) => client.readBoardPage(id, page));
+  const changed = () => {
+    forget('boards');
+    forget(`latest:${id}`);
+    forget(`${key}:`);
+  };
 
   return (
-    <div className="space-y-2">
-      <Load busy={busy} onClick={() => load(list?.page ?? 1)} />
-      <Empty show={list?.entries.length === 0} />
-      {list?.entries.map((entry) => (
-        <button
-          key={entry.id}
-          type="button"
-          className="block w-full rounded border border-border px-2 py-1 text-left text-sm hover:bg-accent"
-          disabled={busy}
-          onClick={() => run(async () => setMail(await client.readMail(entry.id)))}
-        >
-          <span className={entry.unread ? 'font-bold' : 'font-medium'}>{entry.from}</span>{' '}
-          <span className="text-muted-foreground">{entry.preview}</span>
-        </button>
-      ))}
-      {list && <Pager page={list.page} totalPages={list.totalPages} busy={busy} onPage={load} />}
-      {mail && (
-        <div className="space-y-1 rounded border border-border p-2 text-sm">
-          <p className="font-semibold">{mail.from}</p>
-          <p className="whitespace-pre-wrap break-words">{mail.body}</p>
-          <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setTo(mail.from)}>
-              {t('bbsReply')}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              disabled={busy}
-              onClick={async () => {
-                if (!window.confirm(t('bbsConfirmDelete'))) return;
-                if (!(await run(() => client.deleteMail(mail.id), { write: true }))) return;
-                setMail(null);
-                void load(list?.page ?? 1);
-              }}
-            >
-              {t('remove')}
-            </Button>
-          </div>
-        </div>
-      )}
-      <Input
-        className="h-8 w-48"
-        aria-label={t('bbsRecipient')}
-        placeholder={t('bbsRecipient')}
-        value={to}
-        onChange={(e) => setTo(e.target.value)}
-      />
-      <Compose
-        label={t('bbsNewMail')}
-        busy={busy || !to.trim() || to.includes(':') || utf8Length(to.trim()) > 31}
-        maxBytes={textBudget(`MAIL_SEND:${to.trim()}:`, POST_MAX)}
+    <>
+      <WritePanel
+        title={t('bbsNewPost')}
+        maxBytes={textBudget(`POST:${id}:`, POST_MAX)}
         onSend={async (text) => {
-          const sent = await run(() => client.sendMail(to.trim(), text), { write: true });
-          if (sent) toast.success(t('bbsSent'));
-          return sent;
-        }}
-      />
-    </div>
-  );
-}
-
-export function BbsDirectory({ client, run, busy }: SectionProps) {
-  const [users, setUsers] = useState<{
-    page: number;
-    totalPages: number;
-    entries: BbsUserSummary[];
-  } | null>(null);
-  const load = (page = 1) => run(async () => setUsers(await client.listUsersPage(page)));
-  useFirstLoad(load);
-
-  return (
-    <div className="space-y-2">
-      <Load busy={busy} onClick={() => load(users?.page ?? 1)} />
-      <Empty show={users?.entries.length === 0} />
-      <ul className="text-sm">
-        {users?.entries.map((user) => (
-          <li key={user.handle}>
-            {user.handle} {user.isSysOp && <span className="text-xs">(SysOp)</span>}
-          </li>
-        ))}
-      </ul>
-      {users && <Pager page={users.page} totalPages={users.totalPages} busy={busy} onPage={load} />}
-    </div>
-  );
-}
-
-export function BbsBulletins({ client, run, busy }: SectionProps) {
-  const [list, setList] = useState<{
-    page: number;
-    totalPages: number;
-    entries: BbsBulletinSummary[];
-  } | null>(null);
-  const [bulletin, setBulletin] = useState<BbsBulletinDetail | null>(null);
-  const load = (page = 1) => run(async () => setList(await client.listBulletinsPage(page)));
-  useFirstLoad(load);
-
-  return (
-    <div className="space-y-2">
-      <Load busy={busy} onClick={() => load(list?.page ?? 1)} />
-      <Empty show={list?.entries.length === 0} />
-      <div className="flex flex-wrap gap-1">
-        {list?.entries.map((entry) => (
-          <Button
-            key={entry.id}
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={busy}
-            onClick={() => run(async () => setBulletin(await client.readBulletin(entry.id)))}
-          >
-            {entry.title}
-          </Button>
-        ))}
-      </div>
-      {list && <Pager page={list.page} totalPages={list.totalPages} busy={busy} onPage={load} />}
-      {bulletin && (
-        <div className="rounded border border-border p-2 text-sm">
-          <p className="font-semibold">{bulletin.title}</p>
-          <p className="whitespace-pre-wrap">{bulletin.body}</p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function BbsNews({ client, run, busy }: SectionProps) {
-  const { t } = useLang();
-  const [feeds, setFeeds] = useState<BbsFeedsSnapshot | null>(null);
-  const load = () => run(async () => setFeeds(await client.feeds()));
-  useFirstLoad(load);
-  return (
-    <div className="space-y-2">
-      <Load busy={busy} onClick={load} />
-      <Empty
-        show={
-          !!feeds && !feeds.weather.valid && !feeds.solar.valid && feeds.news.headlines.length === 0
-        }
-      />
-      {feeds?.weather.valid && (
-        <p className="text-sm">
-          {feeds.weather.location}: {(feeds.weather.tempTenthsC / 10).toFixed(1)} °C ·{' '}
-          {feeds.weather.humidity}% · {(feeds.weather.windTenthsKmh / 10).toFixed(1)} km/h · ☔{' '}
-          {feeds.weather.precipPct}%{feeds.weather.old && ` (${t('bbsOldData')})`}
-        </p>
-      )}
-      {feeds?.solar.valid && (
-        <p className="text-sm">
-          SFI {feeds.solar.sfi} · SN {feeds.solar.sunspots} · A {feeds.solar.aIndex} · K{' '}
-          {feeds.solar.kIndex} · X {feeds.solar.xray} · 80m {feeds.solar.band80m} · 20m{' '}
-          {feeds.solar.band20m} · 15m {feeds.solar.band15m}
-          {feeds.solar.old && ` (${t('bbsOldData')})`}
-        </p>
-      )}
-      {feeds && (
-        <ul className="list-disc pl-4 text-sm">
-          {feeds.news.headlines.map((headline) => (
-            <li key={headline.id}>{headline.title}</li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-export function BbsWall({ client, run, busy }: SectionProps) {
-  const { t } = useLang();
-  const [wall, setWall] = useState<WallPage | null>(null);
-  const [poll, setPoll] = useState<BbsPoll | null>(null);
-  const community = new BbsCommunity(client);
-  const load = (page = 1) => run(async () => setWall(await community.listWall(page)));
-  useFirstLoad(load);
-  const loadPoll = () =>
-    run(async () => {
-      const latest = await community.latestPoll();
-      setPoll(latest);
-      if (!latest) toast.info(t('bbsNoPoll'));
-    });
-
-  return (
-    <div className="space-y-2">
-      <div className="flex gap-2">
-        <Load busy={busy} onClick={() => load(wall?.page ?? 1)} />
-        <Button size="sm" variant="outline" disabled={busy} onClick={loadPoll}>
-          {t('bbsPoll')}
-        </Button>
-      </div>
-      {poll && (
-        <div className="space-y-1 rounded border border-border p-2 text-sm">
-          <p className="font-semibold">{poll.question}</p>
-          {poll.options.map((option) => (
-            <Button
-              key={option.id}
-              size="sm"
-              variant="outline"
-              className="mr-1"
-              disabled={busy}
-              onClick={async () => {
-                if (await run(() => community.vote(poll.id, option.id), { write: true })) {
-                  toast.success(t('bbsVoted'));
-                  void loadPoll();
-                }
-              }}
-            >
-              {option.label} ({option.votes})
-            </Button>
-          ))}
-        </div>
-      )}
-      <Empty show={wall?.entries.length === 0} />
-      {wall?.entries.map((entry) => (
-        <p key={entry.id} className="text-sm">
-          <span className="font-semibold">{entry.author}</span> {entry.text}
-        </p>
-      ))}
-      {wall && <Pager page={wall.page} totalPages={wall.totalPages} busy={busy} onPage={load} />}
-      <Compose
-        label={t('bbsNewPost')}
-        busy={busy}
-        maxBytes={textBudget('WALL_POST', WALL_MAX)}
-        onSend={async (text) => {
-          const sent = await run(() => community.postWall(text), { write: true });
+          const sent = await write(() => client.postBoard(id, text));
           if (sent) {
             toast.success(t('bbsSent'));
-            void load(wall?.page ?? 1);
+            setData(`page:${key}`, 1);
+            changed();
           }
           return sent;
         }}
       />
-    </div>
+      <Panel title={screen.title ?? t('bbsBoards')}>
+        <Loaded data={posts} empty={(list) => list.entries.length === 0}>
+          {(list) => (
+            <>
+              {list.entries.map((post) => (
+                <Post
+                  key={post.seq}
+                  post={post}
+                  onDelete={
+                    post.author === hello.handle
+                      ? async () => {
+                          // SysOp deletion uses a text command, which this link does not carry.
+                          const deleted = await write(() =>
+                            client.deleteBoardPost(id, post.seq, undefined, { asSysOp: false })
+                          );
+                          if (deleted) changed();
+                        }
+                      : undefined
+                  }
+                />
+              ))}
+              <Pager page={posts.page} totalPages={list.totalPages} onPage={posts.setPage} />
+            </>
+          )}
+        </Loaded>
+      </Panel>
+    </>
+  );
+}
+
+/** The start of the last posts of every board: one short reply per board. */
+export function Latest() {
+  const { client } = useBbs();
+  const boards = useBbsData('boards', () => client.listBoards());
+  return (
+    <Loaded data={boards} empty={(list) => list.every(({ postCount }) => postCount === 0)}>
+      {(list) => (
+        <>
+          {list
+            .filter(({ postCount }) => postCount > 0)
+            .map((board) => (
+              <LatestOf key={board.id} board={board} />
+            ))}
+        </>
+      )}
+    </Loaded>
+  );
+}
+
+function LatestOf({ board }: { board: BbsBoardSummary }) {
+  const { t } = useLang();
+  const { client, open } = useBbs();
+  const posts = useBbsData(`latest:${board.id}`, () =>
+    client.readBoardPage(board.id, 1, undefined, { preview: true })
+  );
+  const title = boardName(board.name);
+  return (
+    <Panel title={title}>
+      <Loaded data={posts} empty={(list) => list.entries.length === 0}>
+        {(list) => (
+          <>
+            {list.entries.map((post) => (
+              <Post key={post.seq} post={post} />
+            ))}
+          </>
+        )}
+      </Loaded>
+      <Row
+        label={t('bbsOpenBoard')}
+        onClick={() => open({ name: 'board', id: String(board.id), title })}
+      />
+    </Panel>
+  );
+}
+
+export function Bulletin({ screen }: { screen: Screen }) {
+  const { t } = useLang();
+  const { client } = useBbs();
+  const bulletin = useBbsData(`bulletin:${screen.id}`, () =>
+    client.readBulletin(Number(screen.id))
+  );
+  return (
+    <Panel title={screen.title ?? t('bbsBulletins')}>
+      <Loaded data={bulletin}>
+        {({ body }) => <p className="bbs-text bbs-body-text bbs-hi">{body}</p>}
+      </Loaded>
+    </Panel>
+  );
+}
+
+export function Mail() {
+  const { t } = useLang();
+  const { client, open } = useBbs();
+  const mail = useBbsPages('mail', (page) => client.listMailPage(page));
+  return (
+    <>
+      <div>
+        <Btn kind="main" icon="compose" onClick={() => open({ name: 'mailNew' })}>
+          {t('bbsWriteMail')}
+        </Btn>
+      </div>
+      <Panel title={t('bbsInbox')}>
+        <Loaded data={mail} empty={(list) => list.entries.length === 0}>
+          {(list) => (
+            <>
+              {list.entries.map((entry) => (
+                <Row
+                  key={entry.id}
+                  icon="mail"
+                  label={`@${entry.from}`}
+                  detail={entry.preview}
+                  value={
+                    entry.unread ? <span className="bbs-badge">{t('bbsNew')}</span> : undefined
+                  }
+                  onClick={() => open({ name: 'mailItem', id: String(entry.id) })}
+                />
+              ))}
+              <Pager page={mail.page} totalPages={list.totalPages} onPage={mail.setPage} />
+            </>
+          )}
+        </Loaded>
+      </Panel>
+    </>
+  );
+}
+
+export function MailItem({ screen }: { screen: Screen }) {
+  const { t } = useLang();
+  const { client, hello, setHello, data, setData, forget, open, back } = useBbs();
+  const [writing, write] = useWrite();
+  const id = Number(screen.id);
+  const mail = useBbsData(`mailItem:${id}`, async () => {
+    const read = await client.readMail(id);
+    // Reading marks it as read on the BBS
+    for (const [key, page] of Object.entries(data).filter(([k]) => k.startsWith('mail:'))) {
+      const list = page as { entries: BbsMailItem[] };
+      if (!list.entries.some((entry) => entry.id === id && entry.unread)) continue;
+      setHello({ unreadMail: Math.max(0, hello.unreadMail - 1) });
+      setData(key, {
+        ...list,
+        entries: list.entries.map((e) => (e.id === id ? { ...e, unread: false } : e)),
+      });
+    }
+    return read;
+  });
+  return (
+    <Panel title={t('bbsMail')}>
+      <Loaded data={mail}>
+        {({ from, body }) => (
+          <>
+            <p className="bbs-text">
+              {t('bbsFrom')} <span className="bbs-key">@{from}</span>
+            </p>
+            <p className="bbs-text bbs-body-text bbs-hi">{body}</p>
+            <div className="bbs-actions">
+              <Btn kind="main" icon="compose" onClick={() => open({ name: 'mailNew', id: from })}>
+                {t('bbsReply')}
+              </Btn>
+              <ConfirmBtn
+                kind="danger"
+                icon="trash"
+                disabled={writing}
+                question={t('bbsConfirmDelete')}
+                onConfirm={async () => {
+                  if (!(await write(() => client.deleteMail(id)))) return;
+                  forget('mail:');
+                  back();
+                }}
+              >
+                {t('remove')}
+              </ConfirmBtn>
+            </div>
+          </>
+        )}
+      </Loaded>
+    </Panel>
+  );
+}
+
+export function MailNew({ screen }: { screen: Screen }) {
+  const { t } = useLang();
+  const { client, data, back, open } = useBbs();
+  const [, write] = useWrite();
+  const [to, setTo] = useState(screen.id ?? '');
+  const recipient = to.trim().replace(/^@/, '');
+  const invalid = recipient.includes(':') || utf8Length(recipient) > RECIPIENT_MAX;
+  const names = useId();
+  // Suggestions cost nothing: only the users already read from the directory
+  const known = Object.entries(data)
+    .filter(([key]) => key.startsWith('users:'))
+    .flatMap(([, page]) => (page as { entries: { handle: string }[] }).entries);
+  return (
+    <Panel title={t('bbsWriteMail')}>
+      <TextField
+        label={t('bbsRecipient')}
+        value={to}
+        onChange={setTo}
+        autoFocus={!screen.id}
+        aria-invalid={invalid}
+        list={names}
+      />
+      <datalist id={names}>
+        {known.map(({ handle }) => (
+          <option key={handle} value={handle} />
+        ))}
+      </datalist>
+      <Compose
+        label={t('bbsText')}
+        lines={4}
+        autoFocus={!!screen.id}
+        disabled={!recipient || invalid}
+        maxBytes={textBudget(`MAIL_SEND:${recipient}:`, POST_MAX)}
+        onSend={async (text) => {
+          const sent = await write(() => client.sendMail(recipient, text));
+          if (sent) {
+            toast.success(t('bbsSent'));
+            back();
+          }
+          return sent;
+        }}
+      >
+        <Btn icon="users" onClick={() => open({ name: 'directory' })}>
+          {t('bbsDirectory')}
+        </Btn>
+      </Compose>
+    </Panel>
+  );
+}
+
+export function Directory() {
+  const { t } = useLang();
+  const { client, hello, open } = useBbs();
+  const users = useBbsPages('users', (page) => client.listUsersPage(page));
+  return (
+    <Panel title={t('bbsDirectory')}>
+      <Loaded data={users} empty={(list) => list.entries.length === 0}>
+        {(list) => (
+          <>
+            {list.entries.map((user) => (
+              <Row
+                key={user.handle}
+                icon="profile"
+                label={`@${user.handle}`}
+                value={
+                  user.isSysOp ? 'SysOp' : user.handle === hello.handle ? t('bbsYou') : undefined
+                }
+                onClick={
+                  user.handle === hello.handle
+                    ? undefined
+                    : () => open({ name: 'mailNew', id: user.handle })
+                }
+              />
+            ))}
+            <Pager page={users.page} totalPages={list.totalPages} onPage={users.setPage} />
+          </>
+        )}
+      </Loaded>
+    </Panel>
+  );
+}
+
+export function News() {
+  const { t } = useLang();
+  const { client } = useBbs();
+  const feeds = useBbsData('feeds', () => client.feeds());
+  return (
+    <Loaded
+      data={feeds}
+      empty={({ weather, solar, news }) =>
+        !weather.valid && !solar.valid && news.headlines.length === 0
+      }
+    >
+      {({ weather, solar, news }) => (
+        <>
+          {weather.valid && (
+            <Panel title={`${t('bbsWeather')} · ${weather.location}`}>
+              <Meter
+                label={t('bbsTemperature')}
+                value={`${(weather.tempTenthsC / 10).toFixed(1)} °C`}
+              />
+              <Meter label={t('bbsHumidity')} value={`${weather.humidity} %`} />
+              <Meter
+                label={t('bbsWind')}
+                value={`${(weather.windTenthsKmh / 10).toFixed(1)} km/h`}
+              />
+              <Meter label={t('bbsRain')} value={`${weather.precipPct} %`} />
+              {weather.old && <p className="bbs-text bbs-dim">{t('bbsOldData')}</p>}
+            </Panel>
+          )}
+          {solar.valid && (
+            <Panel title={t('bbsSolar')}>
+              <Meter label="SFI" value={solar.sfi} />
+              <Meter label="SN" value={solar.sunspots} />
+              <Meter label="A / K" value={`${solar.aIndex} / ${solar.kIndex}`} />
+              <Meter label="X-Ray" value={solar.xray} />
+              <Meter label="80 m" value={solar.band80m} />
+              <Meter label="20 m" value={solar.band20m} />
+              <Meter label="15 m" value={solar.band15m} />
+              {solar.old && <p className="bbs-text bbs-dim">{t('bbsOldData')}</p>}
+            </Panel>
+          )}
+          {news.headlines.length > 0 && (
+            <Panel title={t('bbsHeadlines')}>
+              {news.headlines.map((headline) => (
+                <Row key={headline.id} icon="news" label={headline.title} detail=" " />
+              ))}
+            </Panel>
+          )}
+        </>
+      )}
+    </Loaded>
+  );
+}
+
+export function Wall() {
+  const { t } = useLang();
+  const { client, forget, setData } = useBbs();
+  const [, write] = useWrite();
+  const community = new BbsCommunity(client);
+  const wall = useBbsPages('wall', (page) => community.listWall(page));
+  return (
+    <>
+      <WritePanel
+        title={t('bbsSignWall')}
+        maxBytes={textBudget('WALL_POST', WALL_MAX)}
+        onSend={async (text) => {
+          const sent = await write(() => community.postWall(text));
+          if (sent) {
+            toast.success(t('bbsSent'));
+            setData('page:wall', 1);
+            forget('wall:');
+          }
+          return sent;
+        }}
+      />
+      <Panel title={t('bbsWall')}>
+        <Loaded data={wall} empty={(list) => list.entries.length === 0}>
+          {(list) => (
+            <>
+              {list.entries.map((entry) => (
+                <Post
+                  key={entry.id}
+                  post={{ seq: entry.id, author: entry.author, text: entry.text, pinned: false }}
+                />
+              ))}
+              <Pager page={wall.page} totalPages={list.totalPages} onPage={wall.setPage} />
+            </>
+          )}
+        </Loaded>
+      </Panel>
+    </>
+  );
+}
+
+export function Poll() {
+  const { t } = useLang();
+  const { client } = useBbs();
+  const [writing, write] = useWrite();
+  const community = new BbsCommunity(client);
+  // Null when there is none, which is something read
+  const poll = useBbsData('poll', () => community.latestPoll());
+  return (
+    <Panel title={t('bbsPoll')}>
+      <Loaded data={poll}>
+        {(value) => {
+          if (!value) return <p className="bbs-text bbs-dim">{t('bbsNoPoll')}</p>;
+          const total = value.options.reduce((sum, option) => sum + option.votes, 0);
+          return (
+            <>
+              <p className="bbs-text bbs-hi">{value.question}</p>
+              {value.options.map((option) => (
+                <div key={option.id}>
+                  <div className="bbs-actions">
+                    <Btn
+                      disabled={writing}
+                      onClick={async () => {
+                        if (await write(() => community.vote(value.id, option.id))) {
+                          toast.success(t('bbsVoted'));
+                          void poll.load();
+                        }
+                      }}
+                    >
+                      {option.label}
+                    </Btn>
+                    <span className="bbs-gauge bbs-ok flex-1" aria-hidden="true">
+                      <span style={{ width: `${total ? (option.votes / total) * 100 : 0}%` }} />
+                    </span>
+                    <span className="bbs-hi">{option.votes}</span>
+                  </div>
+                </div>
+              ))}
+            </>
+          );
+        }}
+      </Loaded>
+    </Panel>
   );
 }

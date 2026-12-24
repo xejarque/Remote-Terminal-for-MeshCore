@@ -1,37 +1,83 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
-import { Button } from '../../components/ui/button';
-import { Input } from '../../components/ui/input';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+} from 'react';
 import { toast } from '../../components/ui/sonner';
-import { CONTACT_TYPE_REPEATER, CONTACT_TYPE_ROOM, type Contact } from '../../types';
+import type { Contact } from '../../types';
 import { useLang, type StringKey } from '../i18n';
-import { BbsDoors } from './BbsDoors';
-import { BbsFiles } from './BbsFiles';
-import { BbsGames } from './BbsGames';
-import { BbsProfile } from './BbsProfile';
-import { BbsRoom } from './BbsRoom';
-import { BbsBoards, BbsBulletins, BbsDirectory, BbsMail, BbsNews, BbsWall } from './BbsSections';
-import { BbsClient, PASS_MAX_LENGTH, type BbsHelloInfo } from './core/client';
+import { Logo } from './art';
+import { Appearance } from './BbsAppearance';
+import { Dial, Login } from './BbsConnect';
+import { DoorGame } from './BbsDoors';
+import { FileItem, Files } from './BbsFiles';
+import { Game, Games } from './BbsGames';
+import { Home, Signal } from './BbsHome';
+import { Profile } from './BbsProfile';
+import { Room } from './BbsRoom';
+import {
+  Board,
+  Bulletin,
+  Directory,
+  Latest,
+  Mail,
+  MailItem,
+  MailNew,
+  News,
+  Poll,
+  Wall,
+} from './BbsSections';
+import { BbsClient, type BbsHelloInfo } from './core/client';
 import { refusalCode } from './core/errors';
 import { bbsErrorText } from './errors';
+import { LOOKS, useAppearance } from './look';
+import {
+  BbsContext,
+  type BbsSession,
+  type RunBbs,
+  type RunOptions,
+  type Screen,
+  type ScreenName,
+} from './session';
 import { RemoteTermBbsTransport } from './transport';
-import type { RunBbs, SectionProps } from './types';
+import { Icon, Panel, type IconName } from './ui';
+import './looks.css';
+import './bbs.css';
 
-const BBS_NAME = /\bz?bbs\b/i;
+const MENU = [
+  ['home', 'home', 'bbsHome'],
+  ['mail', 'mail', 'bbsMail'],
+  ['games', 'games', 'bbsPlayMenu'],
+  ['news', 'news', 'bbsNews'],
+  ['files', 'files', 'bbsFiles'],
+] as const satisfies readonly (readonly [ScreenName, IconName, StringKey])[];
 
-const TABS = {
-  boards: ['bbsBoards', BbsBoards],
-  mail: ['bbsMail', BbsMail],
-  bulletins: ['bbsBulletins', BbsBulletins],
-  wall: ['bbsWall', BbsWall],
-  room: ['bbsRoom', BbsRoom],
-  games: ['bbsGames', BbsGames],
-  doors: ['bbsDoors', BbsDoors],
-  news: ['bbsNews', BbsNews],
-  files: ['bbsFiles', BbsFiles],
-  users: ['bbsDirectory', BbsDirectory],
-  profile: ['bbsProfile', BbsProfile],
-} as const satisfies Record<string, readonly [StringKey, ComponentType<SectionProps>]>;
-type Tab = keyof typeof TABS;
+const SCREENS: Record<
+  Exclude<ScreenName, 'home'>,
+  readonly [StringKey, ComponentType<{ screen: Screen }>]
+> = {
+  mail: ['bbsMail', Mail],
+  games: ['bbsPlayMenu', Games],
+  news: ['bbsNews', News],
+  files: ['bbsFiles', Files],
+  board: ['bbsBoards', Board],
+  bulletin: ['bbsBulletins', Bulletin],
+  latest: ['bbsWhatsNew', Latest],
+  wall: ['bbsWall', Wall],
+  poll: ['bbsPoll', Poll],
+  room: ['bbsRoom', Room],
+  directory: ['bbsDirectory', Directory],
+  profile: ['bbsProfile', Profile],
+  mailItem: ['bbsMail', MailItem],
+  mailNew: ['bbsWriteMail', MailNew],
+  game: ['bbsGames', Game],
+  door: ['bbsDoors', DoorGame],
+  file: ['bbsFiles', FileItem],
+};
 
 interface Link {
   client: BbsClient;
@@ -39,40 +85,45 @@ interface Link {
   hello: BbsHelloInfo | null;
 }
 
-/** Nodes that can be a BBS: it adverts as a chat contact, never as the repeater that hosts it. */
-function bbsCandidates(contacts: Contact[], showAll: boolean) {
-  const hops = (c: Contact) => (c.direct_path_len >= 0 ? c.direct_path_len : Infinity);
-  return contacts
-    .filter((c) => c.public_key.length === 64 && !c.is_meshtastic)
-    .filter((c) => c.type !== CONTACT_TYPE_REPEATER && c.type !== CONTACT_TYPE_ROOM)
-    .filter((c) => showAll || BBS_NAME.test(c.name ?? ''))
-    .sort((a, b) => {
-      const [x, y] = [hops(a), hops(b)];
-      return x === y ? (b.last_advert ?? 0) - (a.last_advert ?? 0) : x - y;
-    });
+interface Job {
+  priority: number;
+  start: () => Promise<void>;
+  drop: () => void;
+}
+
+/** One phone call: hanging up drops its waiting work and ignores its late results. */
+interface Call {
+  jobs: Job[];
+  working: boolean;
 }
 
 export function BbsView({ contacts }: { contacts: Contact[] }) {
   const { t, lang } = useLang();
-  const [selected, setSelected] = useState('');
-  const [showAll, setShowAll] = useState(false);
+  const [appearance, setAppearance] = useAppearance();
+  const [styling, setStyling] = useState(false);
+  const [station, setStation] = useState<Contact | null>(null);
   const [link, setLink] = useState<Link | null>(null);
-  const [password, setPassword] = useState('');
-  const [tab, setTab] = useState<Tab>('boards');
-  const [opened, setOpened] = useState<Tab[]>(['boards']);
-  const [busy, setBusy] = useState(false);
+  const [stack, setStack] = useState<Screen[]>([{ name: 'home' }]);
+  const [data, setAllData] = useState<Record<string, unknown>>({});
+  const [reads, setReads] = useState<Record<string, { error?: string }>>({});
+  const [waiting, setWaiting] = useState(0);
+  const call = useRef<Call>({ jobs: [], working: false });
+  const reading = useRef(new Set<string>());
+  const refreshers = useRef(new Set<() => void>());
   const clientRef = useRef<BbsClient | null>(null);
-  // Work of a call that was hung up is dropped, and its late results ignored.
-  const call = useRef(0);
-  const queue = useRef<Promise<unknown>>(Promise.resolve());
-  const waiting = useRef(0);
+  const scroller = useRef<HTMLDivElement>(null);
 
   const hangUp = useCallback(() => {
-    call.current++;
-    queue.current = Promise.resolve();
-    waiting.current = 0;
-    setBusy(false);
+    const dropped = call.current.jobs;
+    call.current = { jobs: [], working: false };
+    dropped.forEach((job) => job.drop());
+    reading.current.clear();
+    setWaiting(0);
     setLink(null);
+    setStation(null);
+    setStack([{ name: 'home' }]);
+    setAllData({});
+    setReads({});
     void clientRef.current?.disconnect();
     clientRef.current = null;
   }, []);
@@ -80,39 +131,100 @@ export function BbsView({ contacts }: { contacts: Contact[] }) {
 
   // One exchange at a time: LoRa is a single slow channel.
   const run = useCallback<RunBbs>(
-    (action, { write = false } = {}) => {
+    (action, { write = false, priority = 0, onError }: RunOptions = {}) => {
       const mine = call.current;
-      waiting.current++;
-      setBusy(true);
-      const result = queue.current.then(async () => {
-        if (mine !== call.current) return false;
-        try {
-          await action();
-          return mine === call.current;
-        } catch (err) {
-          if (mine === call.current) toast.error(bbsErrorText(err, lang, write));
-          return false;
-        } finally {
-          if (mine === call.current && --waiting.current === 0) setBusy(false);
+      const work = async () => {
+        while (mine === call.current && mine.jobs.length > 0) {
+          const next = mine.jobs.reduce((a, b) => (b.priority < a.priority ? b : a));
+          mine.jobs.splice(mine.jobs.indexOf(next), 1);
+          await next.start();
+          if (mine === call.current) setWaiting(mine.jobs.length);
         }
+        mine.working = false;
+      };
+      return new Promise<boolean>((resolve) => {
+        mine.jobs.push({
+          priority,
+          drop: () => resolve(false),
+          start: async () => {
+            try {
+              await action();
+              resolve(mine === call.current);
+            } catch (err) {
+              if (mine === call.current) {
+                const text = bbsErrorText(err, lang, write);
+                if (onError) onError(text);
+                else toast.error(text);
+              }
+              resolve(false);
+            }
+          },
+        });
+        setWaiting(mine.jobs.length + (mine.working ? 1 : 0));
+        if (mine.working) return;
+        mine.working = true;
+        // Let every panel of a new screen ask first, so that the order is ours
+        queueMicrotask(() => void work());
       });
-      queue.current = result;
-      return result;
     },
     [lang]
   );
 
-  const connect = () => {
+  const setData = useCallback(
+    (key: string, value: unknown) => setAllData((all) => ({ ...all, [key]: value })),
+    []
+  );
+  const forget = useCallback((prefix: string) => {
+    const keep = ([key]: [string, unknown]) => !key.startsWith(prefix);
+    setAllData((all) => Object.fromEntries(Object.entries(all).filter(keep)));
+  }, []);
+  const read = useCallback<BbsSession['read']>(
+    async (key, reader, priority) => {
+      if (reading.current.has(key)) return false;
+      const mine = call.current;
+      reading.current.add(key);
+      setReads((all) => ({ ...all, [key]: {} }));
+      let error = '';
+      const done = await run(
+        async () => {
+          const value = await reader();
+          if (mine === call.current) setData(key, value);
+        },
+        { priority, onError: (text) => (error = text) }
+      );
+      if (mine !== call.current) return false;
+      reading.current.delete(key);
+      setReads(({ [key]: _done, ...all }) => (error ? { ...all, [key]: { error } } : all));
+      return done;
+    },
+    [run, setData]
+  );
+  const onRefresh = useCallback((action: () => void) => {
+    refreshers.current.add(action);
+    return () => {
+      refreshers.current.delete(action);
+    };
+  }, []);
+  const refresh = () => refreshers.current.forEach((action) => action());
+
+  const show = (next: (stack: Screen[]) => Screen[]) => {
+    setStyling(false);
+    setStack(next);
+    if (scroller.current) scroller.current.scrollTop = 0;
+  };
+  const open = useCallback((screen: Screen) => show((all) => [...all, screen]), []);
+  const back = useCallback(() => show((all) => (all.length > 1 ? all.slice(0, -1) : all)), []);
+
+  const dial = (contact: Contact) => {
     hangUp();
     const mine = call.current;
-    const transport = new RemoteTermBbsTransport(selected);
+    const transport = new RemoteTermBbsTransport(contact.public_key);
     const client = new BbsClient(transport, {
       serialize: true,
       nextSequence: transport.nextSequence,
     });
     clientRef.current = client;
-    setTab('boards');
-    setOpened(['boards']);
+    setStation(contact);
     void run(async () => {
       await client.connect();
       if (mine !== call.current) {
@@ -127,128 +239,192 @@ export function BbsView({ contacts }: { contacts: Contact[] }) {
         if (refusalCode(err) !== 'AUTH_REQ') throw err;
       }
       if (mine === call.current) setLink({ client, hello });
+    }).then((connected) => {
+      if (!connected && mine === call.current) hangUp();
     });
   };
 
-  const login = ({ client }: Link) =>
+  const login = ({ client }: Link, password: string) =>
     run(async () => {
       if (!client.authenticated) await client.pass(password);
       const hello = await client.hello();
-      setPassword('');
       setLink((current) => (current?.client === client ? { client, hello } : current));
     });
 
-  const candidates = bbsCandidates(contacts, showAll);
+  const setHello = useCallback(
+    (patch: Partial<BbsHelloInfo>) =>
+      setLink((now) => (now?.hello ? { ...now, hello: { ...now.hello, ...patch } } : now)),
+    []
+  );
+
+  const client = link?.client;
   const hello = link?.hello;
+  const session = useMemo<BbsSession | null>(
+    () =>
+      client && hello
+        ? {
+            client,
+            hello,
+            setHello,
+            run,
+            data,
+            setData,
+            forget,
+            reads,
+            read,
+            open,
+            back,
+            onRefresh,
+          }
+        : null,
+    [client, hello, setHello, run, data, setData, forget, reads, read, open, back, onRefresh]
+  );
+
+  const screen = stack[stack.length - 1];
+  const name = station?.name || station?.public_key.slice(0, 12) || 'BBS';
+  const canGoBack = styling || stack.length > 1;
+  const goBack = () => (styling ? setStyling(false) : back());
+  const pickMenu = (target: ScreenName) => show(() => [{ name: target }]);
+
+  useEffect(() => {
+    const listen = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+      const target = e.target as HTMLElement;
+      if (target.closest?.('input, textarea, select, [role="dialog"]')) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      const letters = styling || screen.name !== 'door';
+      const entry = session && /^[1-5]$/.test(e.key) ? MENU[Number(e.key) - 1] : undefined;
+      if (entry) pickMenu(entry[0]);
+      else if (e.key === 'Escape' && canGoBack) goBack();
+      else if (letters && session && e.key === 'r') refresh();
+      else if (letters && e.key === 't') {
+        const next = LOOKS[(LOOKS.indexOf(appearance.look) + 1) % LOOKS.length];
+        setAppearance({ look: next });
+      } else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', listen);
+    return () => window.removeEventListener('keydown', listen);
+  });
+
+  const [titleKey, Section] =
+    screen.name === 'home' ? ['bbsHome' as const, null] : SCREENS[screen.name];
+  const title = styling
+    ? t('bbsAppearance')
+    : !session
+      ? 'ZBBS'
+      : screen.name === 'home'
+        ? name
+        : (screen.name !== 'game' && screen.title) || t(titleKey);
 
   return (
-    <div className="flex-1 space-y-3 overflow-y-auto p-4">
-      <h2 className="text-base font-semibold">BBS</h2>
-      <div className="flex flex-wrap items-center gap-2">
-        <select
-          className="h-9 min-w-[12rem] rounded-md border border-input bg-background px-2 text-sm"
-          aria-label={t('bbsChoose')}
-          value={selected}
-          onChange={(e) => {
-            hangUp();
-            setSelected(e.target.value);
-          }}
-        >
-          <option value="">{t('bbsChoose')}</option>
-          {candidates.map((contact) => (
-            <option key={contact.public_key} value={contact.public_key}>
-              {contact.name || contact.public_key.slice(0, 12)}
-              {contact.direct_path_len >= 0 && ` · ${t('bbsHops')}: ${contact.direct_path_len}`}
-            </option>
-          ))}
-        </select>
-        {link || busy ? (
-          <Button type="button" size="sm" variant="outline" onClick={hangUp}>
-            {t('bbsHangUp')}
-          </Button>
-        ) : (
-          <Button type="button" size="sm" disabled={!selected} onClick={connect}>
-            {t('bbsConnect')}
-          </Button>
-        )}
-        <label className="flex items-center gap-1 text-xs text-muted-foreground">
-          <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-          {t('bbsShowAll')}
-        </label>
-      </div>
-      {!link && (
-        <p className="max-w-prose text-sm text-muted-foreground">
-          {candidates.length === 0 ? t('bbsNone') : t('bbsConnectHelp')}
-        </p>
-      )}
-      {busy && <p className="animate-pulse text-xs text-muted-foreground">{t('waitingReply')}</p>}
-      {link && !hello && (
-        <form
-          className="flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void login(link);
-          }}
-        >
-          <Input
-            className="h-8 w-48"
-            type="password"
-            autoComplete="off"
-            maxLength={PASS_MAX_LENGTH}
-            aria-label={t('bbsPassword')}
-            placeholder={t('bbsPassword')}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <Button type="submit" size="sm" disabled={busy || !password}>
-            {t('bbsLogin')}
-          </Button>
-        </form>
-      )}
-      {link && hello && (
-        <>
-          <div className="text-sm">
-            <p className="font-medium">{hello.motd}</p>
-            <p className="text-xs text-muted-foreground">
-              {t('bbsHandle')}: {hello.handle} · {t('bbsMail')}: {hello.unreadMail} ·{' '}
-              {t('bbsPendingTurns')}: {hello.pendingTurns}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-1" role="tablist">
-            {(Object.keys(TABS) as Tab[]).map((key) => (
-              <Button
-                key={key}
-                role="tab"
-                aria-selected={tab === key}
-                type="button"
-                size="sm"
-                variant={tab === key ? 'default' : 'outline'}
-                onClick={() => {
-                  setTab(key);
-                  setOpened((tabs) => (tabs.includes(key) ? tabs : [...tabs, key]));
-                }}
-              >
-                {t(TABS[key][0])}
-              </Button>
-            ))}
-          </div>
-          {/* Opened sections stay mounted: reading them again costs airtime */}
-          {opened.map((key) => {
-            const Section = TABS[key][1];
-            return (
-              <div key={key} role="tabpanel" aria-label={t(TABS[key][0])} hidden={tab !== key}>
-                <Section
-                  client={link.client}
-                  hello={hello}
-                  onHandle={(handle) => setLink({ ...link, hello: { ...hello, handle } })}
-                  run={run}
-                  busy={busy}
-                />
+    <div
+      className="bbs"
+      data-look={appearance.look}
+      data-crt={appearance.crt}
+      data-smooth={appearance.smooth}
+    >
+      <BbsContext.Provider value={session}>
+        <div className="bbs-shell" data-rail={!!session}>
+          {session && (
+            <aside className="bbs-rail">
+              <Logo />
+              <nav className="bbs-menu" aria-label="BBS">
+                {MENU.map(([target, icon, label], i) => (
+                  <button
+                    key={target}
+                    type="button"
+                    style={{ '--tab': `var(--bbs-tab${i + 1})` } as CSSProperties}
+                    aria-current={!styling && stack[0].name === target ? 'page' : undefined}
+                    onClick={() => pickMenu(target)}
+                  >
+                    <kbd aria-hidden="true">{i + 1}</kbd>
+                    <Icon name={icon} />
+                    {t(label)}
+                    {target === 'mail' && session.hello.unreadMail > 0 && (
+                      <span className="bbs-badge">{session.hello.unreadMail}</span>
+                    )}
+                    {target === 'games' && session.hello.pendingTurns > 0 && (
+                      <span className="bbs-badge">{session.hello.pendingTurns}</span>
+                    )}
+                  </button>
+                ))}
+              </nav>
+              <div className="flex-col">
+                <Panel title={t('bbsSignal')}>
+                  <Signal />
+                </Panel>
               </div>
-            );
-          })}
-        </>
-      )}
+              <p className="bbs-dim mt-auto flex-col">
+                <span>{t('bbsKeys1')}</span>
+                <span>{t('bbsKeys2')}</span>
+              </p>
+            </aside>
+          )}
+          <div className="bbs-stage">
+            <header className="bbs-bar">
+              {canGoBack && (
+                <button type="button" aria-label={t('bbsBack')} onClick={goBack}>
+                  <Icon name="back" />
+                </button>
+              )}
+              <h2>{title}</h2>
+              {waiting > 0 && (
+                <span className="bbs-blink px-2" role="status" aria-label={t('waitingReply')}>
+                  TX {waiting}
+                </span>
+              )}
+              {session && !styling && (
+                <button
+                  type="button"
+                  aria-label={t('refresh')}
+                  title={t('refresh')}
+                  onClick={refresh}
+                >
+                  <Icon name="refresh" />
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label={t('bbsAppearance')}
+                title={t('bbsAppearance')}
+                onClick={() => setStyling(!styling)}
+              >
+                <Icon name="theme" />
+              </button>
+              {station && (
+                <button type="button" title={t('bbsHangUp')} onClick={hangUp}>
+                  <Icon name="close" /> {t('bbsHangUp')}
+                </button>
+              )}
+            </header>
+            <div className="bbs-scroll" ref={scroller}>
+              <div
+                key={styling ? 'look' : `${screen.name}:${screen.id ?? ''}`}
+                className="bbs-body"
+                data-wide={
+                  !styling && !!session && (screen.name === 'home' || screen.name === 'games')
+                }
+              >
+                {styling ? (
+                  <Appearance />
+                ) : session ? (
+                  Section ? (
+                    <Section screen={screen} />
+                  ) : (
+                    <Home station={name} />
+                  )
+                ) : link ? (
+                  <Login station={name} onLogin={(password) => login(link, password)} />
+                ) : (
+                  <Dial contacts={contacts} dialing={station ? name : null} onDial={dial} />
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </BbsContext.Provider>
+      {appearance.crt && <div className="bbs-crt" aria-hidden="true" />}
     </div>
   );
 }
