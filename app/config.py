@@ -35,8 +35,9 @@ class Settings(BaseSettings):
     load_with_autoevict: bool = False
     skip_post_connect_sync: bool = False
     # Leave the radio's channels and contacts where they are, so other clients
-    # (the phone app) keep seeing them. See docs/firmwares.md.
-    keep_radio_state: bool = False
+    # (the phone app) keep seeing them. Set to false for upstream's full radio
+    # management. See docs/firmwares.md.
+    keep_radio_state: bool = True
     basic_auth_username: str = ""
     basic_auth_password: str = ""
     vapid_subject: str = "mailto:noreply@meshcore.local"

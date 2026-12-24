@@ -1,12 +1,13 @@
 # ZephtaCore y Meshtacore en RemoteTerm
 
-Lo que añade este fork al RemoteTerm original. Con un companion MeshCore estándar
-nada cambia de comportamiento. El firmware detectado y sus capacidades se publican
-en `GET /api/health` (`radio_firmware`).
+Lo que añade este fork al RemoteTerm original. Con cualquier radio, también un
+companion MeshCore estándar, por defecto [se conservan sus canales y
+contactos](#usar-la-radio-también-desde-otros-clientes). El firmware detectado y
+sus capacidades se publican en `GET /api/health` (`radio_firmware`).
 
-> Todo se ha probado con tests y radios simuladas; **todavía no en una placa
-> real**. Antes de usarlo con un nodo que tenga canales o claves que quieras
-> conservar, pruébalo con uno sin datos valiosos y guarda una copia.
+> En una placa real solo se ha probado un companion ZephtaCore (T1000-E) por USB.
+> Meshtacore, la BBS y la administración remota solo se han probado con tests y
+> radios simuladas.
 
 ## Conectar
 
@@ -31,12 +32,13 @@ BLE suele admitir un solo cliente: con el móvil conectado, usa USB o TCP.
 
 ## Usar la radio también desde otros clientes
 
-RemoteTerm está pensado para gestionar la radio por completo: al conectar guarda
-canales y contactos en su base de datos, **vacía los canales de la radio** y
-decide qué contactos quedan en ella. Así no tiene el límite de 40 canales del
-nodo, pero la app del móvil deja de encontrar lo que tenía.
+El RemoteTerm original gestiona la radio por completo: al conectar guarda canales
+y contactos en su base de datos, **vacía los canales de la radio** y decide qué
+contactos quedan en ella. Así no tiene el límite de 40 canales del nodo, pero la
+app del móvil deja de encontrar lo que tenía.
 
-Con `MESHCORE_KEEP_RADIO_STATE=true` la radio conserva lo suyo:
+Este fork, por defecto (`MESHCORE_KEEP_RADIO_STATE=true`), deja a la radio lo
+suyo:
 
 - No se vacía ningún canal ni se borran o recargan contactos en bloque.
 - Al enviar se usa el slot del canal; si no está en la radio, uno vacío. Nunca se
@@ -44,6 +46,9 @@ Con `MESHCORE_KEEP_RADIO_STATE=true` la radio conserva lo suyo:
 - Los canales que creas o borras aquí se crean o borran en la radio. Los de
   Meshtastic siguen con `mt.channel.add` y `mt.channel.remove`.
 - Borrar un contacto aquí lo borra también de la radio, como siempre.
+
+Con `MESHCORE_KEEP_RADIO_STATE=false` vuelve la gestión completa del original.
+`MESHCORE_LOAD_WITH_AUTOEVICT` solo tiene efecto en ese caso.
 
 Lo que sigue sin compartirse es el **historial**: la radio entrega cada mensaje
 pendiente al primer cliente que lo pide, así que lo que lea RemoteTerm no llegará

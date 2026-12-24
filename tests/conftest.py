@@ -25,6 +25,14 @@ def cleanup_test_db_dir():
     shutil.rmtree(_TEST_DB_DIR, ignore_errors=True)
 
 
+@pytest.fixture(autouse=True)
+def managed_radio(monkeypatch):
+    """Upstream's tests describe full radio management; keep-state tests turn it on."""
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "keep_radio_state", False)
+
+
 @pytest.fixture
 async def test_db():
     """Create an in-memory test database with schema + migrations."""

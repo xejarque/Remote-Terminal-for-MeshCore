@@ -8,7 +8,7 @@ from meshcore import EventType
 from meshcore.events import Event
 
 import app.radio_sync as radio_sync
-from app.config import settings
+from app.config import Settings, settings
 from app.repository import ChannelRepository, MessageRepository
 from app.routers.channels import CreateChannelRequest, create_channel, delete_channel
 from app.ztc.channels import plan_safe_send_slot
@@ -19,6 +19,11 @@ from tests.ztc_fakes import FakeCompanion, slot_secret, zephtacore_radio
 @pytest.fixture(autouse=True)
 def keep(monkeypatch):
     monkeypatch.setattr(settings, "keep_radio_state", True)
+
+
+def test_this_fork_keeps_the_radio_state_by_default(monkeypatch):
+    monkeypatch.delenv("MESHCORE_KEEP_RADIO_STATE", raising=False)
+    assert Settings().keep_radio_state is True
 
 
 def key_of(name: str) -> str:
