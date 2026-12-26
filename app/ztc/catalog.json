@@ -226,8 +226,7 @@
    "risk": "danger",
    "secret": false,
    "roles": [
-    "companion",
-    "repeater"
+    "companion"
    ],
    "read": null,
    "write": "erase",
@@ -760,87 +759,6 @@
    "params": [
     {
      "key": "value",
-     "type": "text"
-    }
-   ],
-   "risk": "change",
-   "secret": false,
-   "roles": [
-    "companion",
-    "repeater"
-   ],
-   "read": "get txdelay",
-   "write": "set txdelay {value}",
-   "id": "txdelay",
-   "group": "radio",
-   "kind": "setting",
-   "title": {
-    "es": "Retardo TX",
-    "en": "TX delay"
-   },
-   "help": {
-    "es": "Retardo TX",
-    "en": "TX delay"
-   }
-  },
-  {
-   "params": [
-    {
-     "key": "value",
-     "type": "text"
-    }
-   ],
-   "risk": "change",
-   "secret": false,
-   "roles": [
-    "companion",
-    "repeater"
-   ],
-   "read": "get rxdelay",
-   "write": "set rxdelay {value}",
-   "id": "rxdelay",
-   "group": "radio",
-   "kind": "setting",
-   "title": {
-    "es": "Retardo RX",
-    "en": "RX delay"
-   },
-   "help": {
-    "es": "Retardo RX",
-    "en": "RX delay"
-   }
-  },
-  {
-   "params": [
-    {
-     "key": "value",
-     "type": "text"
-    }
-   ],
-   "risk": "change",
-   "secret": false,
-   "roles": [
-    "companion",
-    "repeater"
-   ],
-   "read": "get direct.txdelay",
-   "write": "set direct.txdelay {value}",
-   "id": "direct.txdelay",
-   "group": "radio",
-   "kind": "setting",
-   "title": {
-    "es": "Retardo TX directo",
-    "en": "Direct TX delay"
-   },
-   "help": {
-    "es": "Retardo TX directo",
-    "en": "Direct TX delay"
-   }
-  },
-  {
-   "params": [
-    {
-     "key": "value",
      "type": "int",
      "min": 0,
      "max": 2
@@ -937,7 +855,6 @@
    "risk": "change",
    "secret": false,
    "roles": [
-    "companion",
     "repeater"
    ],
    "read": "get twin.guard",
@@ -1033,35 +950,6 @@
    "help": {
     "es": "Escucha por ciclos",
     "en": "RX duty cycle"
-   }
-  },
-  {
-   "params": [
-    {
-     "key": "value",
-     "type": "int",
-     "min": 0,
-     "max": 3600000
-    }
-   ],
-   "risk": "change",
-   "secret": false,
-   "roles": [
-    "companion",
-    "repeater"
-   ],
-   "read": "get agc.reset.interval",
-   "write": "set agc.reset.interval {value}",
-   "id": "agc.reset.interval",
-   "group": "radio",
-   "kind": "setting",
-   "title": {
-    "es": "Reinicio del AGC (ms)",
-    "en": "AGC reset (ms)"
-   },
-   "help": {
-    "es": "Reinicio del AGC (ms)",
-    "en": "AGC reset (ms)"
    }
   },
   {
@@ -1253,7 +1141,7 @@
      "key": "value",
      "type": "int",
      "min": 0,
-     "max": 100
+     "max": 90
     }
    ],
    "risk": "change",
@@ -1437,7 +1325,7 @@
      "key": "value",
      "type": "int",
      "min": 0,
-     "max": 100000
+     "max": 240
     }
    ],
    "risk": "change",
@@ -1465,7 +1353,7 @@
      "key": "value",
      "type": "int",
      "min": 0,
-     "max": 1000
+     "max": 168
     }
    ],
    "risk": "change",
@@ -1877,8 +1765,7 @@
    "risk": "change",
    "secret": false,
    "roles": [
-    "companion",
-    "repeater"
+    "companion"
    ],
    "read": "get buzzer",
    "write": "set buzzer {value}",
@@ -1954,7 +1841,7 @@
      "key": "value",
      "type": "number",
      "min": 0,
-     "max": 100
+     "max": 30000
     }
    ],
    "risk": "change",
@@ -2041,8 +1928,7 @@
    "risk": "danger",
    "secret": false,
    "roles": [
-    "companion",
-    "repeater"
+    "companion"
    ],
    "read": "get autoshutdown",
    "write": "set autoshutdown {value}",
@@ -2323,8 +2209,7 @@
    "risk": "read",
    "secret": false,
    "roles": [
-    "companion",
-    "repeater"
+    "companion"
    ],
    "read": "stats-core",
    "write": null,
@@ -2345,8 +2230,7 @@
    "risk": "read",
    "secret": false,
    "roles": [
-    "companion",
-    "repeater"
+    "companion"
    ],
    "read": "stats-radio",
    "write": null,
@@ -2367,8 +2251,7 @@
    "risk": "read",
    "secret": false,
    "roles": [
-    "companion",
-    "repeater"
+    "companion"
    ],
    "read": "stats-packets",
    "write": null,
@@ -2492,7 +2375,7 @@
   },
   {
    "params": [],
-   "risk": "change",
+   "risk": "danger",
    "secret": false,
    "roles": [
     "repeater"
@@ -2590,27 +2473,6 @@
    "help": {
     "es": "Contraseña de administrador",
     "en": "Admin password"
-   }
-  },
-  {
-   "params": [],
-   "risk": "read",
-   "secret": false,
-   "roles": [
-    "repeater"
-   ],
-   "read": "get acl",
-   "write": null,
-   "id": "get acl",
-   "group": "security",
-   "kind": "report",
-   "title": {
-    "es": "Lista de accesos",
-    "en": "Access list"
-   },
-   "help": {
-    "es": "Lista de accesos",
-    "en": "Access list"
    }
   },
   {
@@ -3090,7 +2952,7 @@
      "maxBytes": 11
     }
    ],
-   "risk": "change",
+   "risk": "danger",
    "secret": false,
    "roles": [
     "companion"
@@ -4413,7 +4275,7 @@
      "hint": "<board_id> <seq>"
     }
    ],
-   "risk": "change",
+   "risk": "danger",
    "secret": false,
    "roles": [
     "repeater"
@@ -4592,17 +4454,24 @@
    }
   },
   {
-   "params": [],
-   "risk": "read",
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<tablón>",
+     "optional": true
+    }
+   ],
+   "risk": "change",
    "secret": false,
    "roles": [
     "repeater"
    ],
-   "read": "mc.bbs.sync.board",
-   "write": null,
+   "read": null,
+   "write": "mc.bbs.sync.board {value}",
    "id": "mc.bbs.sync.board",
    "group": "meshcore",
-   "kind": "report",
+   "kind": "action",
    "title": {
     "es": "mc.bbs.sync.board",
     "en": "mc.bbs.sync.board"
@@ -4667,17 +4536,24 @@
    }
   },
   {
-   "params": [],
-   "risk": "read",
+   "params": [
+    {
+     "key": "value",
+     "type": "text",
+     "hint": "<posición>",
+     "optional": true
+    }
+   ],
+   "risk": "change",
    "secret": false,
    "roles": [
     "repeater"
    ],
-   "read": "mc.bbs.sync.peer",
-   "write": null,
+   "read": null,
+   "write": "mc.bbs.sync.peer {value}",
    "id": "mc.bbs.sync.peer",
    "group": "meshcore",
-   "kind": "report",
+   "kind": "action",
    "title": {
     "es": "mc.bbs.sync.peer",
     "en": "mc.bbs.sync.peer"
@@ -5175,10 +5051,11 @@
      "optional": true
     }
    ],
-   "risk": "change",
+   "risk": "danger",
    "secret": false,
    "roles": [
-    "companion"
+    "companion",
+    "repeater"
    ],
    "read": "zc.autoshutdown",
    "write": "zc.autoshutdown {value}",

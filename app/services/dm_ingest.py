@@ -296,7 +296,7 @@ async def ingest_decrypted_direct_message(
 ) -> Message | None:
     conversation_key = their_public_key.lower()
 
-    if divert_bbs_line(conversation_key, decrypted.message, outgoing=outgoing):
+    if divert_bbs_line(conversation_key, decrypted.message, live=realtime and not outgoing):
         return None
 
     if not outgoing and decrypted.txt_type == 1:

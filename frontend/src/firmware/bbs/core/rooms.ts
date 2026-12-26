@@ -1,7 +1,7 @@
 // @ts-nocheck: vendored file
 /** The node's own chat room, and the rooms it hears on the mesh. */
 import type { BbsClient } from './client.ts';
-import { parseKv } from './protocol.ts';
+import { ROOM_TEXT_MAX, assertTextFits, parseKv } from './protocol.ts';
 
 export interface KnownRoom {
   /** The room this node serves: the only one readable through the BBS. */
@@ -27,8 +27,6 @@ export interface RoomMessage {
   text: string;
 }
 
-export const ROOM_TEXT_MAX = 151;
-
 export class BbsRooms {
   constructor(private readonly client: Pick<BbsClient, 'request'>) {}
 
@@ -36,7 +34,7 @@ export class BbsRooms {
     const rooms: KnownRoom[] = [];
     for (let page = 1, pages = 1; page <= pages; page++) {
       const reply = await this.client.request('LIST', `rooms:${page}`);
-      pages = Math.min(8, reply.totalPages); // the node keeps 17 at most, two per page
+      pages = Math.min(9, reply.totalPages); // the node keeps 17 at most, two per page
       for (const item of reply.payload ? reply.payload.split('|') : []) {
         const match = /^([LR])([0-9a-fA-F]{12}):(.*):(\d+):(\d+)$/.exec(item);
         if (!match) continue;
@@ -76,6 +74,7 @@ export class BbsRooms {
   }
 
   async post(text: string): Promise<void> {
+    assertTextFits(text, ROOM_TEXT_MAX);
     await this.client.request('ROOM_POST', text);
   }
 }

@@ -440,8 +440,8 @@ async def set_channel_path_hash_mode_override(
 async def delete_channel(key: str) -> dict:
     """Delete a channel from the database by key.
 
-    Note: This does not clear the channel from the radio. The radio's channel
-    slots are managed separately (channels are loaded temporarily when sending).
+    With ``MESHCORE_KEEP_RADIO_STATE`` its radio slot is emptied too, so that needs
+    the radio connected: the channel would otherwise be imported again from it.
     """
     if is_public_channel_key(key):
         raise HTTPException(
@@ -458,6 +458,12 @@ async def delete_channel(key: str) -> dict:
                 "This channel is stored on the radio. Remove it from the radio first "
                 "(on ZephtaCore: 'mt.channel.remove' in the firmware settings)."
             ),
+        )
+
+    if channel is not None and channel.on_radio and not radio_manager.is_connected:
+        raise HTTPException(
+            status_code=409,
+            detail="This channel is stored on the radio. Connect the radio to delete it.",
         )
 
     logger.info("Deleting channel %s from database", key)

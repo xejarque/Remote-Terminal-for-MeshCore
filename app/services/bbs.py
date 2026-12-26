@@ -41,11 +41,15 @@ def is_current_session(public_key: str, session: str) -> bool:
     return _sessions.get(public_key.lower()) == session
 
 
-def divert_bbs_line(public_key: str, text: str, *, outgoing: bool = False) -> bool:
-    """Return True when ``text`` is BBS traffic and must not be stored."""
+def divert_bbs_line(public_key: str, text: str, *, live: bool = True) -> bool:
+    """Return True when ``text`` is BBS traffic and must not be stored.
+
+    Only a ``live`` line, received just now, is handed to the BBS view: not our
+    own, nor one found again while decrypting old packets.
+    """
     if not text.startswith(PREFIX):
         return False
-    if outgoing:
+    if not live:
         return True
     key = (public_key.lower(), text)
     now = time.monotonic()

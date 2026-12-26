@@ -158,3 +158,32 @@ async def test_a_kept_meshcore_slot_is_not_ingested_twice(test_db):
         )
 
     assert not await MessageRepository.get_all(conversation_key=key_of("#cat"))
+
+
+async def test_a_channel_on_the_radio_is_not_deleted_while_disconnected(test_db):
+    companion = FakeCompanion({1: "#cat"})
+    async with zephtacore_radio(companion):
+        await radio_sync.sync_and_offload_channels(companion.mc)
+
+    with patch("app.routers.channels.radio_manager") as manager:
+        manager.is_connected = False
+        manager.pinned_channel_slot.return_value = None
+        with pytest.raises(HTTPException) as error:
+            await delete_channel(key_of("#cat"))
+
+    assert error.value.status_code == 409
+    assert await ChannelRepository.get_by_key(key_of("#cat")) is not None
+
+
+async def test_a_channel_removed_by_another_client_is_noticed(test_db, monkeypatch):
+    monkeypatch.setattr(radio_sync, "_last_channel_rescan", float("-inf"))
+    companion = FakeCompanion({0: "Public", 1: "#cat"}, size=4)
+    async with zephtacore_radio(companion):
+        await radio_sync.sync_and_offload_channels(companion.mc)
+        del companion.slots[1]
+        with patch.object(radio_sync, "broadcast_event") as broadcast:
+            await radio_sync.rescan_resident_channels(companion.mc)
+
+    stored = await ChannelRepository.get_by_key(key_of("#cat"))
+    assert stored is not None and not stored.on_radio
+    broadcast.assert_called_once_with("channel", stored.model_dump())

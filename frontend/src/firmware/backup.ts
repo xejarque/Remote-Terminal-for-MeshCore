@@ -97,8 +97,9 @@ export const SETTINGS: Setting[] = [
   {
     key: 'extra.sf',
     read: 'get extra.sf',
-    parse: word(/^(\d+(?:,\d+)*)$/),
-    write: (v) => [`set extra.sf ${v.replace(/,/g, ' ')}`],
+    // Without any, the node answers with a sentence.
+    parse: (reply) => (reply === 'No extra SF configured' ? '' : word(/^(\d+(?:,\d+)*)$/)(reply)),
+    write: (v) => [`set extra.sf ${v ? v.replace(/,/g, ' ') : 'off'}`],
   },
   plain('rxduty'),
   plain('lat'),
@@ -188,7 +189,8 @@ export const SETTINGS: Setting[] = [
   },
 ];
 
-const REFUSED = /^(>\s*)?(error|err[ :-]|\(err|unknown|board not supported|\?\?)/i;
+const REFUSED =
+  /^(>\s*)?(error|err[ :-]|\(err|unknown|board not supported|\?\?|unsupported|not supported|not available|cli not available|usage:|disable bbs first|reset incomplete|removed -)/i;
 const isLine = (text: unknown): text is string =>
   // A value goes into a command line: a control character could add another one.
   // eslint-disable-next-line no-control-regex
@@ -199,6 +201,9 @@ export const ADMIN_PASSWORD = 'password';
 
 /** What this server answers when a remote node stays silent. */
 const NO_REPLY = '(no response';
+
+/** Whether a trimmed reply says that the node refused the command or stayed silent. */
+export const isFailedReply = (reply: string) => REFUSED.test(reply) || reply.startsWith(NO_REPLY);
 
 async function readSetting(cli: NodeCli, setting: Setting): Promise<string | null> {
   let reply = (await cli(setting.read)).trim();
@@ -299,7 +304,7 @@ export function diffBackup(current: Backup, saved: Backup): Difference[] {
       wanted !== current.settings[s.key] &&
       s.write(wanted).length > 0 &&
       // There is no command that sets an empty trigger or text.
-      (wanted !== '' || s.key === 'ro.password' || s.key === 'z.room.password')
+      (wanted !== '' || ['ro.password', 'z.room.password', 'extra.sf'].includes(s.key))
     );
   }).map((s) => ({
     key: s.key,
@@ -332,7 +337,7 @@ export async function restoreBackup(cli: NodeCli, commands: string[]): Promise<s
   const refused: string[] = [];
   for (const command of commands) {
     const reply = (await cli(command)).trim();
-    if (REFUSED.test(reply) || reply.startsWith(NO_REPLY)) {
+    if (isFailedReply(reply)) {
       // Name the command only: its argument may be a password.
       const words = command.split(' ');
       refused.push(`${words.slice(0, words[0] === 'set' ? 2 : 1).join(' ')}: ${reply}`);

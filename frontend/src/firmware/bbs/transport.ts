@@ -27,6 +27,8 @@ export class RemoteTermBbsTransport implements BbsTransport {
   private sequence = 1;
   private readonly listeners = new Set<(line: string) => void>();
   private unsubscribe: (() => void) | null = null;
+  /** One transport per call: once hung up it never dials again. */
+  private closed = false;
 
   constructor(private readonly publicKey: string) {}
 
@@ -34,6 +36,8 @@ export class RemoteTermBbsTransport implements BbsTransport {
   nextSequence = () => this.sequence++;
 
   async connect() {
+    // The client reconnects by itself for work still queued or in progress.
+    this.assertOpen();
     this.status = 'connecting';
     try {
       const opened = await bbsApi.openSession(this.publicKey);
@@ -46,6 +50,7 @@ export class RemoteTermBbsTransport implements BbsTransport {
       this.status = 'disconnected';
       throw err;
     }
+    this.assertOpen();
     const key = this.publicKey.toLowerCase();
     this.unsubscribe?.();
     this.unsubscribe = subscribeBbsLines(({ public_key, line }) => {
@@ -55,7 +60,14 @@ export class RemoteTermBbsTransport implements BbsTransport {
     this.status = 'connected';
   }
 
+  private assertOpen() {
+    if (!this.closed) return;
+    this.status = 'disconnected';
+    throw new Error('The call has ended');
+  }
+
   async disconnect() {
+    this.closed = true;
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.requestSession = undefined;
@@ -63,6 +75,7 @@ export class RemoteTermBbsTransport implements BbsTransport {
   }
 
   async sendLine(line: string) {
+    this.assertOpen();
     await bbsApi.send(this.publicKey, this.session, line);
   }
 

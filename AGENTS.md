@@ -2,7 +2,7 @@
 
 ## Important Rules
 
-**NEVER make git commits.** A human must make all commits. You may stage files and prepare commit messages, but do not run `git commit`.
+**NEVER make git commits to the main branch.** On `main`, a human must make all commits; you may stage files and prepare commit messages, but do not run `git commit` on `main`.
 
 If instructed to "run all tests" or "get ready for a commit" or other summative, work ending directives, run:
 

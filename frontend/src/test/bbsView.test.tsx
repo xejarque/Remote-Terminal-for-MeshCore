@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { publishBbsLine } from '../firmware/bbs/bus';
 import { BbsView } from '../firmware/bbs/BbsView';
+import { mailTextMax, postTextMax } from '../firmware/bbs/core/protocol';
 import { bbsErrorText } from '../firmware/bbs/errors';
 import { textBudget } from '../firmware/bbs/ui';
 import { bbsApi } from '../firmware/bbs/transport';
@@ -207,11 +208,18 @@ describe('BBS texts', () => {
   it('leaves room for the command in the radio message', () => {
     expect(textBudget('POST:1:', 128)).toBe(128);
     expect(textBudget(`MAIL_SEND:${'x'.repeat(31)}:`, 128)).toBeLessThan(128);
+    // What the screen accepts, the client sends.
+    for (const to of ['anna', 'x'.repeat(31)]) {
+      expect(textBudget(`MAIL_SEND:${to}:`, 128)).toBe(mailTextMax(to));
+    }
+    expect(textBudget('POST:12:', 128)).toBe(postTextMax(12));
   });
 
   it('does not invite to repeat a write without confirmation', () => {
     const timeout = new Error('Timeout waiting for POST (seq=1)');
     expect(bbsErrorText(timeout, 'es', true)).toContain('antes de repetirlo');
+    const unsure = new Error('The radio did not confirm the line; it may have been sent');
+    expect(bbsErrorText(unsure, 'es', true)).toContain('antes de repetirlo');
     expect(bbsErrorText(new Error('POST failed: RATE_LIMIT'), 'en')).toContain('Too fast');
   });
 });

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from fastapi import HTTPException
 from meshcore import EventType
 
+from app.firmware_catalog import loggable
 from app.models import (
     CONTACT_TYPE_REPEATER,
     CONTACT_TYPE_ROOM,
@@ -571,7 +572,9 @@ async def send_contact_cli_command(
         # cannot be pulled and mis-attributed to this one.
         await _flush_pending_messages(mc)
 
-        logger.info("Sending command to %s %s: %s", label, contact.public_key[:12], command)
+        logger.info(
+            "Sending command to %s %s: %s", label, contact.public_key[:12], loggable(command)
+        )
         send_result = await mc.commands.send_cmd(contact.public_key, command)
 
         if send_result.type == EventType.ERROR:
@@ -586,7 +589,7 @@ async def send_contact_cli_command(
                 "No response from %s %s for command: %s",
                 label,
                 contact.public_key[:12],
-                command,
+                loggable(command),
             )
             return CommandResponse(
                 command=command,

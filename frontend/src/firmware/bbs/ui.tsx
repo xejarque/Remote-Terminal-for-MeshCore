@@ -7,6 +7,7 @@ import {
   type SelectHTMLAttributes,
 } from 'react';
 import { useLang } from '../i18n';
+import { WIRE_LINE_MAX_BYTES, wireLineBytes } from './core/protocol';
 import type { BbsData } from './session';
 
 /** Icons of the pixel font (tools/font/icons.txt of zephbbs-app), in the private use area. */
@@ -219,12 +220,18 @@ export function Pager({
   );
 }
 
-const LINE_MAX_BYTES = 160;
 export const utf8Length = (text: string) => new TextEncoder().encode(text).length;
 
-/** Bytes left for the text of a command, whose line must fit in one radio message. */
-export const textBudget = (command: string, limit: number) =>
-  Math.min(limit, LINE_MAX_BYTES - utf8Length(`@B1:${command}`) - ':999999:'.length);
+/**
+ * Bytes left for the text of a command, whose line must fit in one radio message.
+ * `command` is its name and the arguments before the text: `MAIL_SEND:anna:`. Counted
+ * as the client does before sending, so that what the screen accepts is not refused.
+ */
+export const textBudget = (command: string, limit: number) => {
+  const [name, ...args] = command.split(':');
+  const head = wireLineBytes(`@B1:${name}:0:${args.join(':')}`);
+  return Math.min(limit, WIRE_LINE_MAX_BYTES - head);
+};
 
 export function TextField({
   label,

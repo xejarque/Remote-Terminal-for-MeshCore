@@ -55,7 +55,10 @@ export function DoorGame({ screen }: { screen: Screen }) {
   const [reply, setReply] = useState('');
   const [draft, setDraft] = useState('');
   // A game goes on when leaving its screen and coming back
-  const sessions = (data.doors as ReturnType<typeof newSessions> | undefined) ?? newSessions();
+  // Kept per game: a reply that lands late must not undo what another game saved since.
+  const fresh = newSessions();
+  const saved = data[`door:${door}`] as (typeof fresh)[typeof door] | undefined;
+  const sessions = (saved ? { ...fresh, [door]: saved } : fresh) as typeof fresh;
   const { wordle, hangman, bj, trivia } = sessions;
   const { status } = sessions[door];
   const playing = status === 'playing';
@@ -68,7 +71,7 @@ export function DoorGame({ screen }: { screen: Screen }) {
       else if (door === 'hangman') applyHangmanReply(next.hangman, arg, answer);
       else if (door === 'trivia') applyTriviaReply(next.trivia, arg, answer);
       else applyBlackjackReply(next.bj, answer);
-      setData('doors', next);
+      setData(`door:${door}`, next[door]);
       if (next[door].status !== 'playing') forget('hof:doors');
       // While playing, the board says it all unless the node refused the move
       const refused = JSON.stringify(next[door]) === JSON.stringify(sessions[door]);

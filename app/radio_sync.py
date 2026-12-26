@@ -13,7 +13,7 @@ import asyncio
 import logging
 import math
 import time
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -157,6 +157,20 @@ async def upsert_channel_from_radio_slot(payload: dict, *, on_radio: bool) -> st
         on_radio=on_radio,
     )
     return key_hex
+
+
+async def mark_channels_off_radio(
+    present: Collection[str], *, only: Callable[[str], bool] = lambda _name: True
+) -> None:
+    """Forget the "on radio" mark of the channels a complete scan did not find."""
+    for channel in await ChannelRepository.get_all():
+        if channel.on_radio and channel.key not in present and only(channel.name):
+            await ChannelRepository.upsert(
+                key=channel.key,
+                name=channel.name,
+                is_hashtag=channel.is_hashtag,
+                on_radio=False,
+            )
 
 
 def get_radio_channel_limit(max_channels: int | None = None) -> int:
@@ -365,6 +379,8 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
                 logger.warning("Error clearing channel %d: %s", idx, e)
 
         radio_manager.replace_pinned_channel_slots(pinned, complete=scan_complete)
+        if scan_complete:
+            await mark_channels_off_radio(pinned)
         logger.debug("Synced %d channels, cleared %d from radio", synced, cleared)
 
     except Exception as e:
@@ -398,7 +414,11 @@ async def _resolve_channel_for_pending_message(
         logger.debug("Failed to fetch channel slot %s for pending message: %s", channel_idx, exc)
     else:
         if result.type == EventType.CHANNEL_INFO:
-            key_hex = await upsert_channel_from_radio_slot(result.payload, on_radio=False)
+            # A radio that keeps its state still holds the channel.
+            kept = settings.keep_radio_state or is_mt_channel_name(
+                result.payload.get("channel_name")
+            )
+            key_hex = await upsert_channel_from_radio_slot(result.payload, on_radio=kept)
             if key_hex is not None:
                 radio_manager.remember_pending_message_channel_slot(key_hex, channel_idx)
                 return key_hex, result.payload.get("channel_name") or None
@@ -685,10 +705,14 @@ async def rescan_resident_channels(mc: MeshCore) -> None:
     if now - _last_channel_rescan < MESSAGE_POLL_AUDIT_INTERVAL:
         return
     _last_channel_rescan = now
+    before = {c.key: c for c in await ChannelRepository.get_all()}
     if settings.keep_radio_state:
         await sync_and_offload_channels(mc)
     elif radio_manager.firmware_kind == "zephtacore":
         await scan_mt_slots(mc, radio_manager)
+    for channel in await ChannelRepository.get_all():
+        if before.get(channel.key) != channel:
+            broadcast_event("channel", channel.model_dump())
 
 
 async def _message_poll_loop():

@@ -203,7 +203,8 @@ async def remove_mt_channel(name: str) -> CliResponse:
     _require_mt_channels()
     if not re.fullmatch(r"\S{1,11}", name):
         raise HTTPException(status_code=422, detail="Invalid channel name")
-    reply = (await run_commands([f"mt.channel.remove {name}"]))[0]
+    # Deleting is the confirmation: the panel asks before calling.
+    reply = (await run_commands([f"mt.channel.remove {name}"], confirm=True))[0]
     if is_failure_reply(reply):
         raise HTTPException(status_code=422, detail=reply.strip())
     return CliResponse(command="mt.channel.remove", reply=reply, ok=True)

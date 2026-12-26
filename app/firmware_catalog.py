@@ -19,6 +19,9 @@ Role = Literal["companion", "repeater"]
 
 ZEPHTACORE_CATALOG = Path(__file__).parent / "ztc" / "catalog.json"
 
+#: A ZephtaCore companion reads these but refuses to change them.
+_COMPANION_READ_ONLY = frozenset({"owner.info", "int.thresh", "loop.detect"})
+
 
 class CommandParam(BaseModel):
     key: str
@@ -57,14 +60,23 @@ def catalog_for(kind: str, role: Role = "companion") -> list[Command]:
     commands = [c for c in load_catalog() if role in c.roles]
     if kind != "zephtacore":
         commands = [c for c in commands if not c.id.startswith(("mt.", "mc.", "zc."))]
+    elif role == "companion":
+        commands = [
+            c.model_copy(update={"write": None}) if c.id in _COMPANION_READ_ONLY else c
+            for c in commands
+        ]
     return commands
 
 
 _REQUEST_TAG = re.compile(r"^.{2}\|")
 _ALWAYS_DANGER = re.compile(
-    r"^(reboot|erase|poweroff|shutdown|clkreboot|start\s+(dfu|ota)|password|set\s+prv\.key|"
+    # The firmware matches these by their start: "rebootx" reboots too.
+    r"^(reboot|poweroff|shutdown|clkreboot|start\s+(dfu|ota))"
+    r"|^(erase|password|set\s+prv\.key|"
     r"set\s+(radio|freq|sf|bw|cr|tx)|set\s+autoshutdown|region\s+(load|remove)|setperm)(\s|$)"
     r"|\sreset\s+confirm$|^mc\.bbs\.reset\s+confirm"
+    # Off the mesh frequency, off altogether below a voltage, or the log gone.
+    r"|^tempradio\s|^zc\.autoshutdown\s+\S|^log\s+erase"
 )
 _SECRET = re.compile(
     r"(password|\.psk|\.pwd|prv\.key)|^password(\s|$)|^mt\.channel(\.add)?\s+\S+\s+\S"
@@ -114,6 +126,15 @@ def classify(line: str, commands: list[Command]) -> tuple[Risk, bool]:
     return command.risk if command.risk != "read" else "change", secret or command.secret
 
 
+def loggable(line: str) -> str:
+    """The line as it may be logged: only the command words if it carries a secret."""
+    text = normalize_line(line)
+    if not _SECRET.search(text):
+        return line
+    words = text.split()
+    return " ".join(words[: 2 if words[0] in ("set", "get") else 1]) + " ***"
+
+
 def _format_param(param: CommandParam, value: Any) -> str:
     if param.type == "toggle":
         if value in (True, "on", "1", 1):
@@ -158,6 +179,9 @@ def render_write(command: Command, values: dict[str, Any]) -> str:
             formatted = ""
         else:
             formatted = _format_param(param, raw)
+            if command.id == "extra.sf":
+                # Read as "10,11", but set as separate words.
+                formatted = formatted.replace(",", " ")
         line = line.replace("{" + param.key + "}", formatted)
     return line.strip()
 
@@ -189,6 +213,13 @@ _FAILURES = (
     # A key or command this firmware or board does not have.
     "??",
     "unsupported",
+    "not supported",
+    "not available",
+    "cli not available",
+    "usage:",
+    "disable bbs first",
+    "reset incomplete",
+    "removed -",
 )
 
 

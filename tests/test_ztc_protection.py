@@ -11,6 +11,7 @@ from meshcore.events import Event
 
 import app.radio_sync as radio_sync
 from app.firmware_profile import detect_firmware_kind, firmware_capabilities
+from app.models import ContactUpsert
 from app.radio import radio_manager
 from app.repository import ChannelRepository, ContactRepository, MessageRepository
 from app.routers.channels import CreateChannelRequest, create_channel, delete_channel
@@ -18,6 +19,7 @@ from app.services.message_send import (
     send_channel_message_to_channel,
     send_direct_message_to_contact,
 )
+from app.ztc.contacts import mark_meshtastic
 from app.ztc.mt_ingest import on_mt_channel_message
 from tests.ztc_fakes import FakeCompanion, slot_secret, zephtacore_radio
 
@@ -241,3 +243,21 @@ async def test_direct_message_to_meshtastic_contact_never_rewrites_it(test_db):
     radio.mc.commands.add_contact.assert_not_called()
     radio.mc.commands.reset_path.assert_not_called()
     assert radio.mc.commands.send_msg.call_count == 3
+
+
+@pytest.mark.parametrize(
+    ("name", "contact_type", "path_len", "expected"),
+    [
+        ("Pep (MT)", 1, -1, True),
+        ("MT:Pep", 1, -1, True),
+        ("Turó (MT)", 2, -1, False),
+        ("Anna (MT)", 1, 2, False),
+    ],
+)
+def test_only_what_the_firmware_creates_counts_as_meshtastic(
+    name, contact_type, path_len, expected
+):
+    upsert = ContactUpsert(
+        public_key="ab" * 32, name=name, type=contact_type, direct_path_len=path_len
+    )
+    assert bool(mark_meshtastic(upsert, "zephtacore").is_meshtastic) is expected

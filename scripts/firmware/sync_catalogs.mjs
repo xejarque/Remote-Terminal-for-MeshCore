@@ -81,7 +81,7 @@ action('system', 'poweroff', t('Apagar', 'Power off'), { risk: 'danger' });
 action('system', 'start dfu', t('Entrar en DFU', 'Enter DFU'), { risk: 'danger' });
 action('system', 'start ota', t('Activar OTA', 'Start OTA'), { risk: 'danger' });
 action('system', 'stop ota', t('Cerrar OTA', 'Stop OTA'));
-action('system', 'erase', t('Borrado de fábrica', 'Factory erase'), { risk: 'danger' });
+action('system', 'erase', t('Borrado de fábrica', 'Factory erase'), { risk: 'danger', roles: C });
 
 report('clock', 'clock', t('Hora del nodo', 'Node time'));
 action('clock', 'time', t('Poner hora (epoch)', 'Set time (epoch)'), {
@@ -121,17 +121,13 @@ add({
 setting('radio', 'tx', int('value', -9, 30), t('Potencia TX (dBm)', 'TX power (dBm)'), { risk: 'danger' });
 setting('radio', 'dutycycle', int('value', 10, 100), t('Duty cycle (%)', 'Duty cycle (%)'));
 setting('radio', 'af', num('value', 0, 9), t('Factor de aire', 'Airtime factor'));
-setting('radio', 'txdelay', text(), t('Retardo TX', 'TX delay'));
-setting('radio', 'rxdelay', text(), t('Retardo RX', 'RX delay'));
-setting('radio', 'direct.txdelay', text(), t('Retardo TX directo', 'Direct TX delay'));
 setting('radio', 'path.hash.mode', int('value', 0, 2), t('Ancho del hash de ruta', 'Path hash mode'));
 setting('radio', 'multi.acks', int('value', 0, 1), t('ACK múltiples', 'Multiple ACKs'));
 setting('radio', 'loop.detect', text(), t('Detección de bucles', 'Loop detection'));
-setting('radio', 'twin.guard', choice('value', 'on|off|default'), t('Filtro de copias dañadas', 'Twin guard'));
+setting('radio', 'twin.guard', choice('value', 'on|off|default'), t('Filtro de copias dañadas', 'Twin guard'), { roles: R });
 setting('radio', 'radio.rxgain', toggle(), t('Ganancia RX', 'RX boosted gain'));
 setting('radio', 'radio.fem.rxgain', toggle(), t('Ganancia RX del FEM', 'FEM RX gain'));
 setting('radio', 'rxduty', toggle(), t('Escucha por ciclos', 'RX duty cycle'));
-setting('radio', 'agc.reset.interval', int('value', 0, 3600000), t('Reinicio del AGC (ms)', 'AGC reset (ms)'));
 setting('radio', 'int.thresh', text(), t('Umbral de interferencia', 'Interference threshold'));
 setting('radio', 'extra.sf', text(), t('SF adicionales', 'Extra SF'));
 report('radio', 'get freqerr', t('Error de frecuencia', 'Frequency error'));
@@ -139,7 +135,7 @@ report('radio', 'get cad', t('Estado del CAD', 'CAD status'));
 setting('radio', 'cad.auto', toggle(), t('CAD automático', 'Adaptive CAD'));
 setting('radio', 'cad.offset', int('value', -8, 12), t('Desplazamiento CAD', 'CAD offset'));
 setting('radio', 'cad.ceiling', int('value', 5, 59), t('Espera máxima CAD (s)', 'CAD ceiling (s)'));
-setting('radio', 'cad.busycap', int('value', 0, 100), t('Límite de falsos ocupados (%)', 'CAD busy cap (%)'));
+setting('radio', 'cad.busycap', int('value', 0, 90), t('Límite de falsos ocupados (%)', 'CAD busy cap (%)'));
 report('radio', 'get cad.stats', t('Estadísticas CAD', 'CAD statistics'));
 report('radio', 'get lbt.stats', t('Estadísticas LBT', 'LBT statistics'));
 
@@ -147,8 +143,8 @@ setting('mesh', 'repeat', toggle(), t('Repetir MeshCore', 'Repeat MeshCore'));
 setting('mesh', 'flood.max', int('value', 0, 64), t('Saltos máximos flood', 'Max flood hops'), { roles: R });
 setting('mesh', 'flood.max.unscoped', int('value', 0, 64), t('Saltos máximos sin región', 'Max unscoped hops'), { roles: R });
 setting('mesh', 'flood.max.advert', int('value', 0, 64), t('Saltos máximos de anuncios', 'Max advert hops'), { roles: R });
-setting('mesh', 'advert.interval', int('value', 0, 100000), t('Anuncio a vecinos (min)', 'Zero-hop advert (min)'), { roles: R });
-setting('mesh', 'flood.advert.interval', int('value', 0, 1000), t('Anuncio flood (h)', 'Flood advert (h)'), { roles: R });
+setting('mesh', 'advert.interval', int('value', 0, 240), t('Anuncio a vecinos (min)', 'Zero-hop advert (min)'), { roles: R });
+setting('mesh', 'flood.advert.interval', int('value', 0, 168), t('Anuncio flood (h)', 'Flood advert (h)'), { roles: R });
 
 report('gps', 'gps', t('Estado del GPS', 'GPS status'));
 report('gps', 'get gps', t('Detalle del GPS', 'GPS details'));
@@ -166,13 +162,13 @@ setting('board', 'leds', toggle(), t('LED', 'LEDs'));
 setting('board', 'leds.radio', choice('value', 'tx|rx|all|off'), t('LED de radio', 'Radio LED'));
 setting('board', 'leds.hb', choice('value', 'hb|unread|all|off'), t('LED de estado', 'Heartbeat LED'));
 setting('board', 'leds.brightness', int('value', 0, 100), t('Brillo LED', 'LED brightness'));
-setting('board', 'buzzer', int('value', 0, 3), t('Zumbador', 'Buzzer'));
+setting('board', 'buzzer', int('value', 0, 3), t('Zumbador', 'Buzzer'), { roles: C });
 setting('board', 'display.rotate', toggle(), t('Girar pantalla', 'Rotate display'));
 setting('board', 'input.rotate', toggle(), t('Girar controles', 'Rotate input'));
-setting('board', 'adc.multiplier', num('value', 0, 100), t('Calibración de batería', 'Battery calibration'));
+setting('board', 'adc.multiplier', num('value', 0, 30000), t('Calibración de batería', 'Battery calibration'));
 setting('board', 'v.contact', toggle(), t('Contacto de avisos', 'Device notice contact'), { roles: C });
 setting('board', 'v.batteryalert', text(), t('Aviso de batería (mV)', 'Battery alert (mV)'), { roles: C });
-setting('board', 'autoshutdown', int('value', 0, 4200), t('Apagado por batería (mV)', 'Auto shutdown (mV)'), { risk: 'danger' });
+setting('board', 'autoshutdown', int('value', 0, 4200), t('Apagado por batería (mV)', 'Auto shutdown (mV)'), { risk: 'danger', roles: C });
 report('board', 'get bootloader.ver', t('Versión del bootloader', 'Bootloader version'));
 report('board', 'get pwrmgt.bootreason', t('Motivo del arranque', 'Boot reason'));
 report('board', 'get mem', t('Memoria', 'Memory'));
@@ -186,22 +182,21 @@ report('ble_wifi', 'get wifi.status', t('Estado WiFi', 'WiFi status'), C);
 report('ble_wifi', 'get wifi.ip', t('Dirección IP', 'IP address'), C);
 action('ble_wifi', 'set wifi.clear', t('Olvidar WiFi', 'Forget WiFi'), { roles: C });
 
-report('diagnostics', 'stats-core', t('Estadísticas del núcleo', 'Core stats'));
-report('diagnostics', 'stats-radio', t('Estadísticas de radio', 'Radio stats'));
-report('diagnostics', 'stats-packets', t('Estadísticas de paquetes', 'Packet stats'));
+report('diagnostics', 'stats-core', t('Estadísticas del núcleo', 'Core stats'), C);
+report('diagnostics', 'stats-radio', t('Estadísticas de radio', 'Radio stats'), C);
+report('diagnostics', 'stats-packets', t('Estadísticas de paquetes', 'Packet stats'), C);
 action('diagnostics', 'clear stats', t('Borrar estadísticas', 'Clear stats'));
 report('diagnostics', 'neighbors', t('Vecinos', 'Neighbors'), R);
 action('diagnostics', 'discover.neighbors', t('Buscar vecinos', 'Discover neighbors'), { roles: R });
 action('diagnostics', 'log start', t('Iniciar registro', 'Start packet log'), { roles: R });
 action('diagnostics', 'log stop', t('Parar registro', 'Stop packet log'), { roles: R });
-action('diagnostics', 'log erase', t('Borrar registro', 'Erase packet log'), { roles: R });
+action('diagnostics', 'log erase', t('Borrar registro', 'Erase packet log'), { roles: R, risk: 'danger' });
 
 setting('security', 'guest.password', secretText(), t('Contraseña de invitado', 'Guest password'), { roles: R, secret: true });
 setting('security', 'ro.password', secretText(), t('Contraseña de solo lectura', 'Read-only password'), { roles: R, secret: true });
 action('security', 'password', t('Contraseña de administrador', 'Admin password'), {
   roles: R, risk: 'danger', params: [secretText('password')], secret: true,
 });
-report('security', 'get acl', t('Lista de accesos', 'Access list'), R);
 action('security', 'setperm', t('Dar permisos', 'Set permissions'), {
   roles: R, risk: 'danger', params: [text('perms'), text('pubkey')],
 });
@@ -219,8 +214,8 @@ action('requests', 'filter off', t('Desactivar filtro', 'Disable filter'), { rol
 
 // ---------------------------------------------------------- extension commands
 const REPEATER_ONLY = /^(mc\.(room|bbs|fw|regions|hopstats|relays)|mt\.(fw|hopstats|relays|telemetry)|zc\.rescue)/;
-const COMPANION_ONLY = /^(mt\.channel\.(add|remove)|zc\.autoshutdown)$/;
-const DANGER = /(\.reset$|\.password$|feed\.psk$|reboot|^mt\.enable$)/;
+const COMPANION_ONLY = /^mt\.channel\.(add|remove)$/;
+const DANGER = /(\.reset$|\.password$|feed\.psk$|reboot|^mt\.enable$|^zc\.autoshutdown$|^mt\.channel\.remove$|^mc\.bbs\.del$)/;
 const SECRET = /(password|psk|^mt\.channel(\.add)?$)/;
 const GROUPS = { meshtastic: 'meshtastic', meshcore: 'meshcore', diagnostico: 'diagnostics', sistema: 'system' };
 
@@ -248,7 +243,9 @@ const OVERRIDES = {
 for (const entry of source) {
   const id = entry.name;
   if (out.has(id)) continue;
-  const kind = entry.type === 'setting' ? 'setting' : entry.type === 'action' || entry.type === 'set' ? 'action' : 'report';
+  // A "report" that needs an argument has to be run like an action.
+  const needsArgument = entry.type === 'report' && (entry.params || '').startsWith('<');
+  const kind = entry.type === 'setting' ? 'setting' : entry.type === 'action' || entry.type === 'set' || needsArgument ? 'action' : 'report';
   let params = OVERRIDES[id] ?? typedParams(entry);
   if (id === 'mt.channel.add') params = [params[0], { ...params[1], optional: true }];
   const placeholders = params.map((p) => `{${p.key}}`).join(' ');

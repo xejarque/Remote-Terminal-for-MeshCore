@@ -1,6 +1,7 @@
 """The Meshtacore driver: codec, identities, import, messages and safety."""
 
 import asyncio
+import time
 from unittest.mock import patch
 
 import pytest
@@ -10,6 +11,7 @@ from meshcore import EventType
 from app.meshtacore import codec
 from app.meshtacore import protobuf as pb
 from app.meshtacore.identity import num_from_key, synthetic_key
+from app.meshtacore.radio import RAW_RECENT_SECONDS, MeshtacoreRadio
 from app.meshtacore.setup import run_meshtacore_setup
 from app.meshtacore.transport import FrameParser, frame
 from app.radio import radio_manager
@@ -24,6 +26,7 @@ from tests.meshtacore_fakes import (
     MC_PUBKEY,
     MT_NUM,
     MY_NUM,
+    FakeNode,
     channel,
     connected_radio,
     packet,
@@ -42,8 +45,13 @@ async def _settle():
 class _Setup:
     """A connected fake node imported into the database through the real setup."""
 
+    def __init__(self, *queued: bytes) -> None:
+        self.queued = queued
+
     async def __aenter__(self):
         self.radio, self.node = await connected_radio()
+        for item in self.queued:
+            self.node.on_frame(item)
         self.saved = dict(radio_manager.__dict__)
         radio_manager._meshcore = self.radio
         radio_manager._operation_lock = None
@@ -250,3 +258,45 @@ async def test_console_collects_paged_replies():
         with pytest.raises(ConnectionError):
             await radio.run_console_command("/mcl")
     await radio.disconnect()
+
+
+async def test_texts_queued_on_the_node_survive_connecting(test_db):
+    async with _Setup(text(MT_NUM, codec.BROADCAST, "one"), text(MT_NUM, MY_NUM, "two")) as setup:
+        await _settle()
+        stored = {m.text for m in await MessageRepository.get_all()}
+        assert stored == {"Pep: one", "two"}
+        assert setup.radio._held is None
+
+
+@pytest.mark.parametrize("how", ["command", "reboot"])
+async def test_meshcore_texts_return_when_the_raw_tunnel_goes_off(test_db, how):
+    async with _Setup() as setup:
+        setup.radio.raw_seen_at = time.monotonic()
+        if how == "command":
+            setup.node.replies = [text(MY_NUM, MY_NUM, "Me MESHTACORE: RAW off")]
+            await setup.radio.run_console_command("FEATURES RAW OFF")
+        else:
+            setup.node.on_frame(pb.uint(8, 1))
+        setup.node.on_frame(text(MC_NUM, codec.BROADCAST, "hi", channel_index=1))
+        await _settle()
+        assert len(await MessageRepository.get_all(conversation_key=CAT_KEY)) == 1
+
+
+async def test_a_link_that_fails_halfway_is_closed():
+    class HalfOpen(FakeNode):
+        async def connect(self) -> None:
+            await super().connect()
+            raise OSError("notifications refused")
+
+    node = HalfOpen()
+    with pytest.raises(OSError):
+        await MeshtacoreRadio(node).connect(timeout=1)
+    assert not node.is_connected
+
+
+async def test_meshcore_texts_return_when_another_client_turns_the_tunnel_off(test_db):
+    async with _Setup() as setup:
+        setup.radio.raw_seen_at = time.monotonic() - RAW_RECENT_SECONDS - 1
+        setup.node.on_frame(text(MC_NUM, codec.BROADCAST, "hi", channel_index=1))
+        await _settle()
+        assert len(await MessageRepository.get_all(conversation_key=CAT_KEY)) == 1
