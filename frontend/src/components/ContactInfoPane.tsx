@@ -38,6 +38,8 @@ import { ContactAvatar } from './ContactAvatar';
 import { LppSensorRow, formatLppLabel } from './repeater/repeaterPaneShared';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet';
 import { toast } from './ui/sonner';
+import { MtBadge } from '../firmware/NetworkControls';
+import { MtTraceAction } from '../firmware/MtTraceAction';
 import { useDistanceUnit } from '../contexts/DistanceUnitContext';
 import { useEntranceSettled } from '../hooks/useEntranceSettled';
 import { CONTACT_TYPE_REPEATER } from '../types';
@@ -345,6 +347,7 @@ export function ContactInfoPane({
                     <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
                       {CONTACT_TYPE_LABELS[contact.type] ?? 'Unknown'}
                     </span>
+                    {contact.is_meshtastic && <MtBadge kind="contact" />}
                   </div>
                 </div>
               </div>
@@ -426,14 +429,22 @@ export function ContactInfoPane({
             )}
 
             {/* Contact Telemetry */}
-            <ContactTelemetrySection
-              contact={contact}
-              loading={telemetryLoading}
-              onFetch={handleFetchTelemetry}
-              telemetryHistory={telemetryHistory}
-              isTracked={trackedTelemetryContacts.includes(contact.public_key)}
-              onToggleTracked={onToggleTrackedTelemetryContact}
-            />
+            {!contact.is_meshtastic && (
+              <ContactTelemetrySection
+                contact={contact}
+                loading={telemetryLoading}
+                onFetch={handleFetchTelemetry}
+                telemetryHistory={telemetryHistory}
+                isTracked={trackedTelemetryContacts.includes(contact.public_key)}
+                onToggleTracked={onToggleTrackedTelemetryContact}
+              />
+            )}
+
+            {contact.is_meshtastic && contact.name && (
+              <div className="px-5 py-3 border-b border-border">
+                <MtTraceAction key={contact.public_key} contactName={contact.name} />
+              </div>
+            )}
 
             {/* Favorite toggle */}
             <div className="px-5 py-3 border-b border-border">

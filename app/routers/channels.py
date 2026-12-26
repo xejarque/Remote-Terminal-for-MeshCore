@@ -11,11 +11,14 @@ from app.channel_constants import (
     is_public_channel_name,
 )
 from app.decoder import parse_packet, try_decrypt_packet_with_channel_key
+from app.keep_radio import remove_channel_from_radio, store_channel_on_radio
 from app.models import Channel, ChannelDetail, ChannelMessageCounts, ChannelTopSender
 from app.packet_processor import create_message_from_decrypted
 from app.region_scope import UNSCOPED_OVERRIDE_MARKER, is_unscoped, normalize_region_scope
 from app.repository import ChannelRepository, MessageRepository, RawPacketRepository
+from app.services.radio_runtime import radio_runtime as radio_manager
 from app.websocket import broadcast_event, broadcast_success
+from app.ztc.channels import is_mt_channel_name
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/channels", tags=["channels"])
@@ -23,6 +26,15 @@ router = APIRouter(prefix="/channels", tags=["channels"])
 
 def _broadcast_channel_update(channel: Channel) -> None:
     broadcast_event("channel", channel.model_dump())
+
+
+def _needs_firmware_command(channel_name: str, channel_key: str) -> bool:
+    """A ``#mt-`` channel can only be created on a ZephtaCore radio by its CLI."""
+    return (
+        radio_manager.firmware_kind == "zephtacore"
+        and is_mt_channel_name(channel_name)
+        and radio_manager.pinned_channel_slot(channel_key) is None
+    )
 
 
 class CreateChannelRequest(BaseModel):
@@ -232,21 +244,33 @@ async def get_channel_detail(key: str) -> ChannelDetail:
 async def create_channel(request: CreateChannelRequest) -> Channel:
     """Create a channel in the database.
 
-    Channels are NOT pushed to radio on creation. They are loaded to the radio
-    automatically when sending a message (see messages.py send_channel_message).
+    With ``MESHCORE_KEEP_RADIO_STATE`` it is also written to a free slot of the
+    radio. Otherwise it is loaded when sending a message (see messages.py
+    send_channel_message).
     """
     requested_name = request.name
     key_hex, channel_name, is_hashtag = _derive_channel_identity(requested_name, request.key)
 
+    if _needs_firmware_command(channel_name, key_hex):
+        raise HTTPException(
+            status_code=422,
+            detail="Add Meshtastic channels with 'mt.channel.add' from the firmware settings",
+        )
+
     logger.info("Creating channel %s: %s (hashtag=%s)", key_hex, channel_name, is_hashtag)
 
-    # Store in database only - radio sync happens at send time
     await ChannelRepository.upsert(
         key=key_hex,
         name=channel_name,
         is_hashtag=is_hashtag,
         on_radio=False,
     )
+
+    # Radios that keep their state get the channel now, not at send time.
+    if await store_channel_on_radio(key_hex, channel_name):
+        await ChannelRepository.upsert(
+            key=key_hex, name=channel_name, is_hashtag=is_hashtag, on_radio=True
+        )
 
     stored = await ChannelRepository.get_by_key(key_hex)
     if stored is None:
@@ -268,6 +292,7 @@ async def bulk_create_hashtag_channels(
     decrypt_started = False
     decrypt_total_packets = 0
     decrypt_targets: list[tuple[bytes, str, str]] = []
+    radio_has_room = True
 
     for raw_name in request.channel_names:
         normalized_name = _normalize_bulk_hashtag_name(raw_name)
@@ -276,6 +301,9 @@ async def bulk_create_hashtag_channels(
             continue
 
         key_hex, channel_name, is_hashtag = _derive_channel_identity(normalized_name)
+        if _needs_firmware_command(channel_name, key_hex):
+            invalid_names.append(raw_name)
+            continue
         existing = await ChannelRepository.get_by_key(key_hex)
         if existing is not None:
             existing_count += 1
@@ -287,6 +315,12 @@ async def bulk_create_hashtag_channels(
             is_hashtag=is_hashtag,
             on_radio=False,
         )
+        # Every attempt reads the whole channel table: stop at the first refusal.
+        radio_has_room = radio_has_room and await store_channel_on_radio(key_hex, channel_name)
+        if radio_has_room:
+            await ChannelRepository.upsert(
+                key=key_hex, name=channel_name, is_hashtag=is_hashtag, on_radio=True
+            )
         stored = await ChannelRepository.get_by_key(key_hex)
         if stored is None:
             raise HTTPException(
@@ -412,6 +446,18 @@ async def delete_channel(key: str) -> dict:
     if is_public_channel_key(key):
         raise HTTPException(
             status_code=400, detail="The canonical Public channel cannot be deleted"
+        )
+
+    channel = await ChannelRepository.get_by_key(key)
+    removed = channel is not None and await remove_channel_from_radio(key, channel.name)
+
+    if not removed and radio_manager.pinned_channel_slot(key) is not None:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This channel is stored on the radio. Remove it from the radio first "
+                "(on ZephtaCore: 'mt.channel.remove' in the firmware settings)."
+            ),
         )
 
     logger.info("Deleting channel %s from database", key)

@@ -47,7 +47,7 @@ import type {
 
 const API_BASE = './api';
 
-async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
+export async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const hasBody = options?.body !== undefined;
   const res = await fetch(`${API_BASE}${url}`, {
     ...options,
@@ -62,7 +62,10 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     let errorMessage = errorText || res.statusText;
     try {
       const errorJson = JSON.parse(errorText);
-      if (errorJson.detail) {
+      if (Array.isArray(errorJson.detail)) {
+        // A request that fails validation comes as a list of problems
+        errorMessage = errorJson.detail.map((d: { msg?: string }) => d.msg ?? '').join('; ');
+      } else if (errorJson.detail) {
         errorMessage = errorJson.detail;
       }
     } catch {

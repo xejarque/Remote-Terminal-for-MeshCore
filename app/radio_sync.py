@@ -13,6 +13,7 @@ import asyncio
 import logging
 import math
 import time
+from collections.abc import Collection
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Literal
@@ -40,6 +41,8 @@ from app.services.messages import create_fallback_channel_message
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.telemetry_interval import clamp_telemetry_interval
 from app.websocket import broadcast_error, broadcast_event
+from app.ztc.channels import is_mt_channel_name, scan_mt_slots
+from app.ztc.contacts import mark_meshtastic
 
 logger = logging.getLogger(__name__)
 
@@ -268,6 +271,9 @@ def _compute_radio_contact_limits(max_contacts: int) -> tuple[int, int]:
 
 async def should_run_full_periodic_sync(mc: MeshCore) -> bool:
     """Check current radio occupancy and decide whether to offload/reload."""
+    if settings.keep_radio_state:
+        return False
+
     app_settings = await AppSettingsRepository.get()
     capacity = _effective_radio_capacity(app_settings.max_radio_contacts)
     refill_target, full_sync_trigger = _compute_radio_contact_limits(capacity)
@@ -309,19 +315,35 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
     try:
         radio_manager.reset_channel_send_cache()
         channel_limit = get_radio_channel_limit(max_channels)
+        pinned: dict[str, int] = {}
+        scan_complete = True
 
         # Check all available channel slots for this firmware variant
         for idx in range(channel_limit):
             result = await mc.commands.get_channel(idx)
 
             if result.type != EventType.CHANNEL_INFO:
+                scan_complete = False
                 continue
+
+            # A ZephtaCore Meshtastic slot: emptying it would delete the channel
+            # and its key, so it is imported and left where it is.
+            is_mt = is_mt_channel_name(result.payload.get("channel_name"))
+            keep_on_radio = is_mt or settings.keep_radio_state
 
             key_hex = await upsert_channel_from_radio_slot(
                 result.payload,
-                on_radio=False,  # We're about to clear it
+                on_radio=keep_on_radio,  # Everything else is about to be cleared
             )
             if key_hex is None:
+                continue
+
+            if keep_on_radio:
+                pinned[key_hex] = idx
+                radio_manager.pin_channel_slot(key_hex, idx)
+                if not is_mt:
+                    radio_manager.remember_pending_message_channel_slot(key_hex, idx)
+                synced += 1
                 continue
 
             radio_manager.remember_pending_message_channel_slot(key_hex, idx)
@@ -342,6 +364,7 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
             except Exception as e:
                 logger.warning("Error clearing channel %d: %s", idx, e)
 
+        radio_manager.replace_pinned_channel_slots(pinned, complete=scan_complete)
         logger.debug("Synced %d channels, cleared %d from radio", synced, cleared)
 
     except Exception as e:
@@ -463,8 +486,14 @@ async def ensure_default_channels() -> None:
 
 async def sync_and_offload_all(mc: MeshCore) -> dict:
     """Run fast startup sync, then background contact reconcile."""
-    autoevict_requested = settings.load_with_autoevict
+    # A radio that keeps its state is never evicted from, nor bulk-loaded.
+    autoevict_requested = settings.load_with_autoevict and not settings.keep_radio_state
     autoevict = False
+
+    if autoevict_requested and radio_manager.firmware_kind == "zephtacore":
+        # Autoevict could push out Meshtastic contacts, and their keys with them.
+        logger.warning("Autoevict is disabled on ZephtaCore radios to protect Meshtastic contacts")
+        autoevict_requested = False
 
     if autoevict_requested:
         autoevict = await _enable_autoevict_on_radio(mc)
@@ -499,16 +528,17 @@ async def sync_and_offload_all(mc: MeshCore) -> dict:
             "See 'Contact Loading Issues' in the Advanced Setup documentation.",
         )
 
-    start_background_contact_reconciliation(
-        initial_radio_contacts=contacts_result.get("radio_contacts", {}),
-        expected_mc=mc,
-        autoevict=autoevict,
-    )
+    if not settings.keep_radio_state:
+        start_background_contact_reconciliation(
+            initial_radio_contacts=contacts_result.get("radio_contacts", {}),
+            expected_mc=mc,
+            autoevict=autoevict,
+        )
 
     return {
         "contacts": contacts_result,
         "channels": channels_result,
-        "contact_reconcile_started": True,
+        "contact_reconcile_started": not settings.keep_radio_state,
     }
 
 
@@ -643,6 +673,24 @@ async def audit_channel_send_cache(mc: MeshCore) -> bool:
     return False
 
 
+_last_channel_rescan = 0.0
+
+
+async def rescan_resident_channels(mc: MeshCore) -> None:
+    """Hourly, notice the channels another client added, moved or removed."""
+    global _last_channel_rescan
+    if radio_manager.firmware_kind == "meshtacore":
+        return  # The node announces its own changes.
+    now = time.monotonic()
+    if now - _last_channel_rescan < MESSAGE_POLL_AUDIT_INTERVAL:
+        return
+    _last_channel_rescan = now
+    if settings.keep_radio_state:
+        await sync_and_offload_channels(mc)
+    elif radio_manager.firmware_kind == "zephtacore":
+        await scan_mt_slots(mc, radio_manager)
+
+
 async def _message_poll_loop():
     """Background task that periodically polls for messages."""
     while True:
@@ -661,6 +709,7 @@ async def _message_poll_loop():
                     ) as mc:
                         count = await poll_for_messages(mc)
                         await audit_channel_send_cache(mc)
+                        await rescan_resident_channels(mc)
                         if count > 0:
                             if aggressive_fallback:
                                 logger.warning(
@@ -1124,7 +1173,10 @@ async def sync_contacts_from_radio(mc: MeshCore) -> dict:
 
         for public_key, contact_data in contacts.items():
             await ContactRepository.upsert(
-                ContactUpsert.from_radio_dict(public_key, contact_data, on_radio=False)
+                mark_meshtastic(
+                    ContactUpsert.from_radio_dict(public_key, contact_data, on_radio=False),
+                    radio_manager.firmware_kind,
+                )
             )
             asyncio.create_task(
                 _reconcile_contact_messages_background(
@@ -1194,7 +1246,7 @@ async def _reconcile_radio_contacts_in_background(
 
             # Pre-lock snapshot for quick-exit checks; authoritative list is
             # re-fetched inside the radio lock below.
-            selected_contacts = await get_contacts_selected_for_radio_sync()
+            selected_contacts = await get_contacts_selected_for_radio_sync(radio_contacts)
             desired_fill_contacts = [
                 contact for contact in selected_contacts if len(contact.public_key) >= 64
             ]
@@ -1210,8 +1262,15 @@ async def _reconcile_radio_contacts_in_background(
             desired_contacts = {
                 contact.public_key.lower(): contact for contact in desired_fill_contacts
             }
+            meshtastic_keys = await ContactRepository.get_meshtastic_keys()
             removable_keys = (
-                [] if autoevict else [key for key in radio_contacts if key not in desired_contacts]
+                []
+                if autoevict
+                else [
+                    key
+                    for key in radio_contacts
+                    if key not in desired_contacts and key not in meshtastic_keys
+                ]
             )
             missing_contacts = [
                 contact for key, contact in desired_contacts.items() if key not in radio_contacts
@@ -1239,7 +1298,7 @@ async def _reconcile_radio_contacts_in_background(
                         break
 
                     budget = CONTACT_RECONCILE_BATCH_SIZE
-                    selected_contacts = await get_contacts_selected_for_radio_sync()
+                    selected_contacts = await get_contacts_selected_for_radio_sync(radio_contacts)
                     desired_fill_contacts = [
                         contact for contact in selected_contacts if len(contact.public_key) >= 64
                     ]
@@ -1253,7 +1312,7 @@ async def _reconcile_radio_contacts_in_background(
                         for public_key in list(radio_contacts):
                             if budget <= 0:
                                 break
-                            if public_key in desired_contacts:
+                            if public_key in desired_contacts or public_key in meshtastic_keys:
                                 continue
 
                             remove_payload = (
@@ -1528,8 +1587,12 @@ async def stop_background_contact_reconciliation() -> None:
     _contact_reconcile_task = None
 
 
-async def get_contacts_selected_for_radio_sync() -> list[Contact]:
+async def get_contacts_selected_for_radio_sync(
+    radio_keys: Collection[str] | None = None,
+) -> list[Contact]:
     """Return the contacts that would be loaded onto the radio right now.
+
+    ``radio_keys`` are the contacts the radio holds; by default, the last ones read.
 
     Fill order:
     1. Favorites (up to full capacity)
@@ -1538,9 +1601,18 @@ async def get_contacts_selected_for_radio_sync() -> list[Contact]:
     """
     app_settings = await AppSettingsRepository.get()
     max_contacts = _effective_radio_capacity(app_settings.max_radio_contacts)
+    # Meshtastic contacts stay on the radio untouched: they are never selected
+    # and the room they take is not ours to fill.
+    meshtastic_keys = await ContactRepository.get_meshtastic_keys()
+    if radio_keys is None:
+        cached = getattr(radio_manager.meshcore, "_contacts", None)
+        radio_keys = cached if isinstance(cached, dict) else ()
+    # Only those on this radio take room: the database remembers every one ever seen.
+    resident = sum(1 for key in radio_keys if key.lower() in meshtastic_keys)
+    max_contacts = max(1, max_contacts - resident)
     refill_target, _full_sync_trigger = _compute_radio_contact_limits(max_contacts)
     selected_contacts: list[Contact] = []
-    selected_keys: set[str] = set()
+    selected_keys: set[str] = set(meshtastic_keys)
 
     # Favorites first — always loaded up to max_contacts
     favorite_contacts_loaded = 0
@@ -1671,6 +1743,8 @@ async def _load_contacts_to_radio(mc: MeshCore, contacts: list[Contact]) -> dict
             logger.debug(
                 "Skipping unresolved prefix-only contact %s during radio load", contact.public_key
             )
+            continue
+        if contact.is_meshtastic:
             continue
         radio_contact = mc.get_contact_by_key_prefix(contact.public_key[:12])
         if radio_contact:
@@ -1900,6 +1974,9 @@ async def _collect_contact_telemetry(mc: MeshCore, contact: Contact) -> bool:
 
     Returns True on success, False on failure (logged, not raised).
     """
+    if contact.is_meshtastic:
+        # Re-adding it would turn it into a plain MeshCore contact.
+        return False
     try:
         await mc.commands.add_contact(contact.to_radio_dict())
         lpp_raw = await mc.commands.req_telemetry_sync(

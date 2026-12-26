@@ -510,6 +510,10 @@ async def toggle_tracked_telemetry_contact(
             status_code=400,
             detail="Repeaters use the dedicated repeater telemetry tracking list",
         )
+    if contact.is_meshtastic:
+        raise HTTPException(
+            status_code=400, detail="Meshtastic contacts do not answer MeshCore telemetry"
+        )
 
     if len(current) >= MAX_TRACKED_TELEMETRY_CONTACTS:
         names = await _resolve_names(current)

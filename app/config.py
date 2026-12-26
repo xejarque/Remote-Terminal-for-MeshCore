@@ -17,6 +17,11 @@ class Settings(BaseSettings):
     tcp_port: int = 5000
     ble_address: str = ""
     ble_pin: str = ""
+    # Which client protocol the node speaks. "auto" tries MeshCore first on serial
+    # and picks Meshtastic (Meshtacore) over TCP on port 4403.
+    radio_protocol: Literal["auto", "meshcore", "meshtastic"] = "auto"
+    # A local Meshtacore `custom_builder_web` directory, to show its settings panels.
+    meshtacore_web_dir: str = ""
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     database_path: str = "data/meshcore.db"
     disable_bots: bool = False
@@ -29,6 +34,10 @@ class Settings(BaseSettings):
     enable_local_private_key_export: bool = False
     load_with_autoevict: bool = False
     skip_post_connect_sync: bool = False
+    # Leave the radio's channels and contacts where they are, so other clients
+    # (the phone app) keep seeing them. Set to false for upstream's full radio
+    # management. See docs/firmwares.md.
+    keep_radio_state: bool = True
     basic_auth_username: str = ""
     basic_auth_password: str = ""
     vapid_subject: str = "mailto:noreply@meshcore.local"

@@ -18,6 +18,7 @@ export default tseslint.config(
     },
   },
   {
-    ignores: ['dist/', 'node_modules/', '*.config.js', '*.config.ts'],
+    // src/firmware/bbs/core is vendored by scripts/firmware/sync_bbs_core.sh
+    ignores: ['dist/', 'node_modules/', '*.config.js', '*.config.ts', 'src/firmware/bbs/core/'],
   }
 );

@@ -1,4 +1,7 @@
-# RemoteTerm for MeshCore
+# RemoteTerm for MeshCore, ZephtaCore and Meshtacore
+
+> This is a fork of [RemoteTerm](https://github.com/jkingsman/Remote-Terminal-for-MeshCore) by Jack Kingsman. It works with any MeshCore companion and adds support for the [ZephtaCore](https://xejarque.github.io/ZephtaCore/) and [Meshtacore](https://xejarque.github.io/meshtacore-firmware/) firmwares. [Project website](https://xejarque.github.io/Remote-Terminal-for-MeshCore/) (Spanish).
+
 
 Backend server + browser interface for MeshCore mesh radio networks, providing a rich, web-based power-user management and messaging system through a companion radio.
 
@@ -7,12 +10,29 @@ Connect your radio over Serial, TCP, or BLE, and then you can:
 * Send and receive DMs and channel messages
 * Cache all received packets, decrypting as you gain keys
 * Run multiple Python bots that can analyze messages and respond to DMs and channels
-* Monitor unlimited contacts and channels (radio limits don't apply -- packets are decrypted server-side)
+* Monitor contacts and channels beyond what the radio holds (packets are decrypted server-side; to *send* on a channel it must be on the radio, see below)
 * Access your radio remotely over your network or VPN
 * Search for hashtag channel names for channels you don't have keys for yet
 * Forward packets, messages, and automatic repeater telemetry to MQTT, Home Assistant, LetsMesh, MeshRank, SQS, Apprise, etc.
 * Use the more recent 1.14+ firmwares which support multibyte pathing
 * Visualize the mesh as a map or node set, view repeater stats, and more!
+
+## What this fork adds
+
+| | Original | This fork |
+|---|---|---|
+| Channels and contacts on the radio | Moved to the app; the radio's channels are cleared | Left where they are, so the phone app keeps working (`MESHCORE_KEEP_RADIO_STATE=true`) |
+| ZephtaCore companion | Treated as plain MeshCore | Meshtastic channels (`#mt-*`) and contacts are protected and marked MT |
+| Meshtacore nodes | No | Native connection over serial, TCP (port 4403) or BLE |
+| Filter by network | No | MeshCore, Meshtastic or all |
+| Firmware settings | No | Console, current values and Meshtastic channels |
+| Node backups | No | Export, compare and restore the parts you pick (ZephtaCore) |
+| BBS over radio | No | Boards, mail, wall, room and games |
+| Several radios | One server each | One server each, with a selector to move between them |
+| Giphy links | Text | Shown as GIFs; the browser asks Giphy for them, and you can turn it off |
+| Mentions | By hand | Suggested as you type `@` |
+
+Tested on real hardware only with a ZephtaCore companion (T1000-E) over USB. Meshtacore, the BBS and remote administration have been tested with simulated radios. Details: [docs/firmwares.md](docs/firmwares.md) (Spanish).
 
 For advanced setup and troubleshooting see [README_ADVANCED.md](README_ADVANCED.md). If you plan to contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -21,7 +41,7 @@ For advanced setup and troubleshooting see [README_ADVANCED.md](README_ADVANCED.
 ![Screenshot of the application's web interface](app_screenshot.png)
 
 > [!WARNING]
-> RemoteTerm does *full* management of the radio, meaning that once a radio is connected to RemoteTerm, all contacts/channels will be imported and offloaded to RemoteTerm and the contacts actually synced to the device will be governed by RemoteTerm. This means that RemoteTerm can be a poor fit for users who are looking to swap radios in and out, maintaining radio state (favorites, channels, etc.) irrespective of app usage.
+> With `MESHCORE_KEEP_RADIO_STATE=false` RemoteTerm does *full* management of the radio, as the original does: contacts and channels are imported, the radio's channels are cleared and RemoteTerm decides which contacts stay on it. By default this fork leaves the radio's own channels and contacts alone. The message history is never shared: the radio hands each pending message to the first client that asks.
 
 ## Requirements
 
@@ -71,7 +91,7 @@ usbipd attach --wsl --busid 3-8
 **This approach is recommended over Docker due to intermittent serial communications issues I've seen on \*nix systems.**
 
 ```bash
-git clone https://github.com/jkingsman/Remote-Terminal-for-MeshCore.git
+git clone -b feat/own-firmwares https://github.com/xejarque/Remote-Terminal-for-MeshCore.git
 cd Remote-Terminal-for-MeshCore
 
 uv sync
@@ -85,7 +105,7 @@ Access the app at http://localhost:8000. Once the backend is running, the intera
 Source checkouts expect a normal frontend build in `frontend/dist`.
 
 > [!TIP]
-> Running on lightweight hardware, or just don't want to build the frontend locally? From a cloned checkout, run `python3 scripts/setup/fetch_prebuilt_frontend.py` to fetch and unpack a prebuilt frontend into `frontend/prebuilt`, then start the app normally with `uv run uvicorn app.main:app --host 0.0.0.0 --port 8000`.
+> Build the frontend from this checkout. `scripts/setup/fetch_prebuilt_frontend.py` downloads the original's frontend, which lacks what this fork adds. On lightweight hardware, build `frontend/dist` on another computer and copy it over.
 
 > [!NOTE]
 > On Linux, you can also install RemoteTerm as a persistent `systemd` service that starts on boot and restarts automatically on failure:
@@ -103,6 +123,8 @@ Source checkouts expect a normal frontend build in `frontend/dist`.
 Local Docker builds are architecture-native by default. On Apple Silicon Macs and ARM64 Linux hosts such as Raspberry Pi, `docker compose build` / `docker compose up --build` will produce an ARM64 image unless you override the platform.
 
 For serial-device passthrough, use rootful Docker. In practice that usually means starting the stack with `sudo docker compose ...` unless your Docker daemon is already configured for rootful access via your user/group. Rootless Docker has been observed to fail on serial-device mappings even when the compose file itself is correct.
+
+The published image `jkingsman/remoteterm-meshcore` is the original. To run this fork, use `build: .` instead of `image:` in your `docker-compose.yml`, as shown below, and start it with `--build`.
 
 Create a local `docker-compose.yml` in one of two ways:
 
@@ -169,7 +191,7 @@ sudo docker compose down
 
 ## Install Path 3: Arch Linux (AUR)
 
-A [`remoteterm-meshcore`](https://aur.archlinux.org/packages/remoteterm-meshcore) package is available in the AUR. Install it with an AUR helper or build it manually:
+The AUR package [`remoteterm-meshcore`](https://aur.archlinux.org/packages/remoteterm-meshcore) installs the original, without what this fork adds. Install it with an AUR helper or build it manually:
 
 ```bash
 # with an AUR helper
@@ -246,6 +268,16 @@ If you enable Basic Auth, protect the app with HTTPS. HTTP Basic credentials are
 - Home Assistant-specific guidance and entity/sensor naming schemes: [README_HA.md](README_HA.md)
 - Contributing, tests, linting, E2E notes, and important AGENTS files: [CONTRIBUTING.md](CONTRIBUTING.md)
 - Live API docs after the backend is running: http://localhost:8000/docs
+
+## Related projects
+
+- [Meshtacore](https://xejarque.github.io/meshtacore-firmware/). Firmware. It starts from Meshtastic and adds MeshCore on the same radio, commands over the air and tools for remote nodes.
+- [ZephtaCore](https://xejarque.github.io/ZephtaCore/). Firmware. It starts from ZephCore, compatible with MeshCore, and adds Meshtastic. It can host a BBS inside the repeater.
+- [MeshtaCore for Android](https://xejarque.github.io/nexus-android/). Phone app. Messages, nodes and map for both networks, with radio diagnostics and repeater administration.
+- [ZephBBS](https://xejarque.github.io/zephbbs-app/). Graphical app for the BBS over radio: boards, mail and games. It has a demo in the browser.
+- [zbbs](https://xejarque.github.io/zephbbs-cli/). The same BBS from a terminal window.
+
+RemoteTerm is MIT licensed, © Jack Kingsman; see [LICENSE.md](LICENSE.md). Meshtastic® is a registered trademark of Meshtastic LLC. This fork is not affiliated with Meshtastic or MeshCore.
 
 ## Disclaimer
 

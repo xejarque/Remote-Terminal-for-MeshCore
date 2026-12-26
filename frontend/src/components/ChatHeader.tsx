@@ -12,6 +12,8 @@ import { isPrefixOnlyContact } from '../utils/pubkey';
 import { cn } from '../lib/utils';
 import { ContactAvatar } from './ContactAvatar';
 import { ContactStatusInfo } from './ContactStatusInfo';
+import { MtBadge } from '../firmware/NetworkControls';
+import { channelDisplayName, channelNetwork } from '../firmware/network';
 import type { Channel, Contact, Conversation, PathDiscoveryResponse, RadioConfig } from '../types';
 import { CONTACT_TYPE_ROOM } from '../types';
 
@@ -121,6 +123,11 @@ export function ChatHeader({
     ? isPrefixOnlyContact(activeContact.public_key)
     : false;
 
+  const isMeshtastic =
+    conversation.type === 'channel'
+      ? channelNetwork(conversation.name) === 'mt'
+      : Boolean(activeContact?.is_meshtastic);
+
   const titleClickable =
     (conversation.type === 'contact' && onOpenContactInfo) ||
     (conversation.type === 'channel' && onOpenChannelInfo);
@@ -203,7 +210,9 @@ export function ChatHeader({
                       activeChannel?.is_hashtag
                         ? '#'
                         : ''}
-                      {conversation.name}
+                      {conversation.type === 'channel'
+                        ? channelDisplayName(conversation.name)
+                        : conversation.name}
                     </span>
                     <Info
                       className="h-3.5 w-3.5 flex-shrink-0 text-muted-foreground/80"
@@ -217,10 +226,15 @@ export function ChatHeader({
                     activeChannel?.is_hashtag
                       ? '#'
                       : ''}
-                    {conversation.name}
+                    {conversation.type === 'channel'
+                      ? channelDisplayName(conversation.name)
+                      : conversation.name}
                   </span>
                 )}
               </h2>
+              {isMeshtastic && (
+                <MtBadge kind={conversation.type === 'channel' ? 'channel' : 'contact'} />
+              )}
               {isPrivateChannel && !showKey ? (
                 <button
                   className="min-w-0 flex-shrink text-[0.6875rem] font-mono text-muted-foreground transition-colors hover:text-primary"

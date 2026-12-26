@@ -24,6 +24,7 @@ import { OwnerInfoPane } from './repeater/RepeaterOwnerInfoPane';
 import { RegionsPane } from './repeater/RepeaterRegionsPane';
 import { ActionsPane } from './repeater/RepeaterActionsPane';
 import { ConsolePane } from './repeater/RepeaterConsolePane';
+import { RemoteZephtaCorePanel } from '../firmware/RemoteZephtaCorePanel';
 import { TelemetryHistoryPane } from './repeater/RepeaterTelemetryHistoryPane';
 import { ContactPathDiscoveryModal } from './ContactPathDiscoveryModal';
 
@@ -405,6 +406,8 @@ export function RepeaterDashboard({
                 />
               </div>
             </div>
+
+            <RemoteZephtaCorePanel key={conversation.id} publicKey={conversation.id} />
 
             {/* Console — full width */}
             <ConsolePane

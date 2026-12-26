@@ -4,7 +4,7 @@ import { getContactDisplayName } from './pubkey';
 import type { SettingsSection } from '../components/settings/settingsConstants';
 
 interface ParsedHashConversation {
-  type: 'channel' | 'contact' | 'raw' | 'map' | 'visualizer' | 'search' | 'trace';
+  type: 'channel' | 'contact' | 'raw' | 'map' | 'visualizer' | 'search' | 'trace' | 'bbs';
   /** Conversation identity token (channel key or contact public key, or legacy name token) */
   name: string;
   /** Optional human-readable label segment (ignored for identity resolution) */
@@ -15,6 +15,7 @@ interface ParsedHashConversation {
 
 const SETTINGS_SECTIONS: SettingsSection[] = [
   'radio',
+  'firmware',
   'local',
   'radio-app',
   'fanout',
@@ -43,6 +44,10 @@ export function parseHashConversation(): ParsedHashConversation | null {
 
   if (hash === 'search') {
     return { type: 'search', name: 'search' };
+  }
+
+  if (hash === 'bbs') {
+    return { type: 'bbs', name: 'bbs' };
   }
 
   if (hash === 'trace') {
@@ -155,6 +160,7 @@ export function getConversationHash(conv: Conversation | null): string {
   if (conv.type === 'visualizer') return '#visualizer';
   if (conv.type === 'search') return '#search';
   if (conv.type === 'trace') return '#trace';
+  if (conv.type === 'bbs') return '#bbs';
 
   // Use immutable IDs for identity, append readable label for UX.
   if (conv.type === 'channel') {

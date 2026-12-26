@@ -116,6 +116,10 @@ export interface HealthStatus {
     max_contacts: number | null;
     max_channels: number | null;
   } | null;
+  radio_firmware?: {
+    kind: 'meshcore' | 'zephtacore' | 'meshtacore';
+    capabilities: string[];
+  } | null;
   radio_stats?: RadioStatsSnapshot | null;
   database_size_mb: number;
   oldest_undecrypted_timestamp: number | null;
@@ -142,6 +146,8 @@ export interface MaintenanceResult {
 }
 
 export interface Contact {
+  /** Bridged Meshtastic node, reachable only through the firmware */
+  is_meshtastic?: boolean;
   public_key: string;
   name: string | null;
   type: number;
@@ -342,7 +348,15 @@ export interface ResendChannelMessageResponse {
   message?: Message;
 }
 
-type ConversationType = 'contact' | 'channel' | 'raw' | 'map' | 'visualizer' | 'search' | 'trace';
+type ConversationType =
+  | 'contact'
+  | 'channel'
+  | 'raw'
+  | 'map'
+  | 'visualizer'
+  | 'search'
+  | 'trace'
+  | 'bbs';
 
 export interface Conversation {
   type: ConversationType;

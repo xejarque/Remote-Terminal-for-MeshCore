@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RemoteTerm para MeshCore, ZephtaCore y Meshtacore</title>
+<meta name="description" content="Servidor web para manejar tu radio LoRa desde cualquier navegador de tu red. Fork de RemoteTerm con soporte para los firmwares ZephtaCore y Meshtacore, copias de seguridad y BBS.">
+<meta property="og:title" content="RemoteTerm para MeshCore, ZephtaCore y Meshtacore"><meta property="og:description" content="La radio en casa y la malla en el navegador."><meta property="og:image" content="https://xejarque.github.io/Remote-Terminal-for-MeshCore/img/chat.webp">
+<link rel="icon" href="img/favicon-256x256.png"><link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="style.css">
+<script>try{const t=localStorage.getItem('rt-web-tema');if(t==='light'||t==='dark')document.documentElement.dataset.tema=t}catch{}</script>
+</head>
+<body id="top">
+<header class="top"><div class="w"><a class="marca" href="#top"><svg viewBox="0 0 512 512" aria-hidden="true"><path d="m455.68 85.902c-31.289 0-56.32 25.031-56.32 56.32 0 11.379 3.4141 21.617 8.5352 30.152l-106.38 135.39c12.516 6.2578 23.895 15.359 32.996 25.602l107.52-136.54c4.5508 1.1367 9.1016 1.707 13.652 1.707 31.289 0 56.32-25.031 56.32-56.32 0-30.719-25.031-56.32-56.32-56.32z"/><path d="m256 343.04c-5.6875 0-10.809 0.57031-15.93 2.2773l-106.38-135.96c-9.1016 10.809-20.48 19.344-32.996 25.602l106.38 135.96c-5.1211 8.5352-7.3945 18.203-7.3945 28.445 0 31.289 25.031 56.32 56.32 56.32s56.32-25.031 56.32-56.32c0-31.293-25.031-56.324-56.32-56.324z"/><path d="m356.69 114.91c3.9805-13.652 10.238-26.738 19.344-37.547-38.113-13.652-78.508-21.047-120.04-21.047-59.164 0-115.48 14.789-166.12 42.668-9.1016-6.8281-21.051-10.809-33.562-10.809-31.289-0.57031-56.32 25.027-56.32 55.75 0 31.289 25.031 56.32 56.32 56.32 31.289 0 56.32-25.031 56.32-56.32 0-3.4141-0.57031-6.8281-1.1367-9.6719 44.371-23.895 93.297-36.41 144.5-36.41 34.703 0 68.836 5.6914 100.69 17.066z"/></svg>RemoteTerm</a>
+<nav aria-label="Secciones"><a href="#ver">Verlo</a><a href="#fork">Qué añade</a><a href="#radio">Tu radio</a><a href="#inst">Instalar</a><a href="#seg">Seguridad</a><a href="https://github.com/xejarque/Remote-Terminal-for-MeshCore/tree/feat/own-firmwares">Código</a></nav>
+<button type="button" id="tema">Cambiar tema</button></div></header>
+<main>
+<div class="hero"><div class="w">
+<h1>La radio se queda en casa. La malla, en tu navegador.</h1>
+<p>RemoteTerm es un servidor que se conecta a tu radio LoRa y la convierte en una página web. Este fork entiende también los firmwares ZephtaCore y Meshtacore.</p>
+<p class="acc"><a class="btn" href="#inst">Instalar</a><a class="btn s" href="#ver">Ver cómo es</a></p>
+</div></div>
+
+<section class="w usos">
+<h2>Una antena en el tejado, y todos leen desde el sofá</h2>
+<div class="tres">
+<div><h3>La radio, donde mejor oiga</h3><p>Conéctala por USB, red o Bluetooth a un ordenador pequeño, como una Raspberry Pi. Ya no hace falta tener la radio a pocos metros del móvil.</p></div>
+<div><h3>Siempre escuchando</h3><p>El servidor no se apaga y guarda todo lo que recibe. Si añades la clave de un canal más tarde, abre también los paquetes antiguos.</p></div>
+<div><h3>En cualquier pantalla</h3><p>Ordenador, tableta o móvil. Entras con el navegador desde la red de casa, o por VPN cuando estás fuera.</p></div>
+</div></section>
+
+<section id="ver" class="ver"><div class="w">
+<div class="cab"><h2>Así se ve</h2><div class="tabs" role="tablist" aria-label="Pantallas">
+<button role="tab" id="t-chat" aria-controls="visor" aria-selected="true" data-i="chat">Mensajes</button><button role="tab" id="t-raw" aria-controls="visor" aria-selected="false" tabindex="-1" data-i="raw">Tráfico</button><button role="tab" id="t-map" aria-controls="visor" aria-selected="false" tabindex="-1" data-i="map">Mapa</button><button role="tab" id="t-visualizer" aria-controls="visor" aria-selected="false" tabindex="-1" data-i="visualizer">Grafo</button></div></div>
+<figure id="visor" role="tabpanel" aria-labelledby="t-chat"><img id="cap" src="img/chat.webp" width="2040" height="1200" alt="Un canal Meshtastic abierto en RemoteTerm, con el filtro por red y los canales a la izquierda">
+<figcaption id="pie">Los canales de las dos redes en la misma lista. Los de Meshtastic llevan la marca MT.</figcaption></figure>
+<p class="nota">Interfaz real. Los nodos y los mensajes son de ejemplo.</p>
+</div></section>
+
+<section id="fork" class="w">
+<h2>Qué añade este fork</h2>
+<p class="ent">El RemoteTerm original, de Jack Kingsman, está hecho para radios MeshCore. Este conserva todo lo suyo y suma lo que falta para trabajar con las dos redes.</p>
+<div class="tabla" tabindex="0" role="region" aria-label="Comparación con el original"><table><thead><tr><th scope="col"></th><th scope="col">Original</th><th scope="col">Este fork</th></tr></thead><tbody>
+<tr><th scope="row">Radios MeshCore</th><td>Sí</td><td>Sí</td></tr>
+<tr><th scope="row">Canales y contactos de la radio</th><td>Los pasa a su base de datos y vacía los canales de la radio</td><td>Los deja donde están, para que la app del móvil siga encontrándolos</td></tr>
+<tr><th scope="row">Companion ZephtaCore</th><td>Como un MeshCore más</td><td>Protege los canales y contactos de Meshtastic® y los marca con MT</td></tr>
+<tr><th scope="row">Nodos Meshtacore</th><td>No</td><td>Conexión directa por serie, red o Bluetooth</td></tr>
+<tr><th scope="row">Filtro por red</th><td>No</td><td>MeshCore, Meshtastic o todas</td></tr>
+<tr><th scope="row">Ajustes del firmware</th><td>No</td><td>Consola, valores actuales y canales Meshtastic</td></tr>
+<tr><th scope="row">Copias de seguridad del nodo</th><td>No</td><td>Exportar, comparar y restaurar solo lo que marques (ZephtaCore)</td></tr>
+<tr><th scope="row">BBS por radio</th><td>No</td><td>Tablones, correo, muro, sala y partidas</td></tr>
+<tr><th scope="row">Varias radios</th><td>Un servidor cada una</td><td>Un servidor cada una, con selector para saltar entre ellos</td></tr>
+<tr><th scope="row">Enlaces de Giphy</th><td>Texto</td><td>Se ven como GIF. Se puede apagar</td></tr>
+<tr><th scope="row">Menciones</th><td>A mano</td><td>Al escribir @ sugiere contactos</td></tr>
+</tbody></table></div></section>
+
+<section id="func" class="func"><div class="w">
+<h2>Todo lo que hace</h2>
+<div class="cols">
+<div><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4z"/></svg>Mensajes</h3><dl><dt>Canales y directos</dt><dd>Con acuse, saltos y rutas de cada mensaje.</dd><dt>Descifrado en el servidor</dt><dd>Guarda todos los paquetes y los abre cuando tienes la clave.</dd><dt>Buscador de canales</dt><dd>Prueba nombres con almohadilla para identificar canales que oyes sin conocer.</dd><dt>Búsqueda</dt><dd>En todo el historial.</dd><dt>Notificaciones</dt><dd>Web Push en el navegador.</dd></dl></div>
+<div><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13"/></svg>Ver la red</h3><dl><dt>Registro de paquetes</dt><dd>Todo lo que llega, en directo, con estadísticas.</dd><dt>Mapa y grafo</dt><dd>Dónde están los nodos y quién habla con quién.</dd><dt>Trazas</dt><dd>El camino hasta un nodo, salto a salto.</dd><dt>Repetidores</dt><dd>Sesión remota, vecinos y telemetría con historial.</dd></dl></div>
+<div><h3><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/></svg>Automatizar</h3><dl><dt>Bots en Python</dt><dd>Leen mensajes y contestan. Se pueden desactivar por completo.</dd><dt>Home Assistant y MQTT</dt><dd>Mensajes, paquetes y telemetría como sensores.</dd><dt>Otros destinos</dt><dd>LetsMesh, MeshRank, webhooks, Amazon SQS y Apprise.</dd><dt>API</dt><dd>Documentada en <code>/docs</code> de tu servidor.</dd></dl></div>
+</div></div></section>
+
+<section id="radio" class="w">
+<h2>Tu radio</h2>
+<div class="radios">
+<article><h3>MeshCore companion</h3><p class="con"><span>USB</span><span>TCP</span><span>Bluetooth</span></p><p>Funciona como en el original, sin vaciar la radio.</p></article>
+<article><h3><a href="https://xejarque.github.io/ZephtaCore/">ZephtaCore</a> companion</h3><p class="con"><span>USB</span><span>TCP</span><span>Bluetooth</span></p><p>Probado en una SenseCAP T1000-E por USB. Los ajustes piden companion v14 o posterior.</p></article>
+<article><h3><a href="https://xejarque.github.io/meshtacore-firmware/">Meshtacore</a></h3><p class="con"><span>USB</span><span>TCP 4403</span><span>Bluetooth</span></p><p>Probado solo con radios simuladas. Paquetes y mapa de MeshCore piden activar el túnel JRAW.</p></article>
+</div>
+<p class="nota">Por Bluetooth, casi todas las radios admiten un solo cliente. Si quieres usar también el móvil, conecta el servidor por USB o por red.</p>
+</section>
+
+<section id="inst" class="inst"><div class="w">
+<div class="cab"><h2>Instalar</h2><div class="tabs" role="tablist" aria-label="Forma de instalar"><button role="tab" id="i-1" aria-controls="p-1" aria-selected="true">Desde el código</button><button role="tab" id="i-2" aria-controls="p-2" aria-selected="false" tabindex="-1">Con Docker</button><button role="tab" id="i-3" aria-controls="p-3" aria-selected="false" tabindex="-1">Meshtacore por red</button></div></div>
+<div id="p-1" role="tabpanel" aria-labelledby="i-1"><p>Necesitas Python 3.11 o posterior, <a href="https://docs.astral.sh/uv/">uv</a> y Node.js 20 o posterior.</p>
+<div class="cod"><button type="button">Copiar</button><pre>git clone -b feat/own-firmwares https://github.com/xejarque/Remote-Terminal-for-MeshCore.git
+cd Remote-Terminal-for-MeshCore
+uv sync
+cd frontend &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; cd ..
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000</pre></div>
+<p>Abre <code>http://localhost:8000</code>. Con la radio por USB no hay que configurar nada más: la busca sola.</p></div>
+<div id="p-2" role="tabpanel" aria-labelledby="i-2" hidden><p>Copia el ejemplo, cambia <code>image:</code> por <code>build: .</code> para compilar este fork y arranca.</p>
+<div class="cod"><button type="button">Copiar</button><pre>cp docker-compose.example.yml docker-compose.yml
+sudo docker compose up -d --build</pre></div><p>Las imágenes de Docker Hub y AUR llevan el original, no este fork.</p></div>
+<div id="p-3" role="tabpanel" aria-labelledby="i-3" hidden><p>Pon la dirección de tu nodo.</p>
+<div class="cod"><button type="button">Copiar</button><pre>MESHCORE_TCP_HOST=192.168.1.50 MESHCORE_TCP_PORT=4403 \
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000</pre></div></div>
+<p>La <a href="https://github.com/xejarque/Remote-Terminal-for-MeshCore/blob/feat/own-firmwares/docs/firmwares.md">guía de firmwares</a> explica el resto de opciones, los paneles de ajustes y cómo manejar dos radios.</p>
+</div></section>
+
+<section id="preg" class="w preg">
+<figure><img src="img/phone.webp" width="780" height="1600" loading="lazy" alt="RemoteTerm en un móvil, con una conversación abierta"></figure>
+<div><h2>Antes de probarlo</h2><div class="chat">
+<p class="q">¿Puedo seguir usando la app del móvil?</p><p class="a">Sí, con la misma radio y sus mismos canales. El historial no se comparte: la radio entrega cada mensaje al primer cliente que lo pide.</p>
+<p class="q">¿Necesito una Raspberry Pi?</p><p class="a">No. Vale cualquier ordenador con Linux, macOS o Windows que pueda quedarse encendido.</p>
+<p class="q">¿Tiene límite de canales?</p><p class="a">Para enviar, el canal tiene que estar en la radio, y esta admite un número limitado. Con <code>MESHCORE_KEEP_RADIO_STATE=false</code> vuelve la gestión del original, sin ese límite, a cambio de vaciar los canales de la radio.</p>
+<p class="q">¿Funciona con Meshtastic oficial?</p><p class="a">El soporte está hecho para Meshtacore. Con otro firmware Meshtastic no está comprobado.</p>
+</div></div></section>
+
+<section id="seg" class="w"><div class="seg">
+<div><h2>No lo abras a Internet</h2><p>Es para redes de confianza. Los bots ejecutan código Python, así que quien entre en la web puede ejecutar código en tu servidor.</p><p>El fork es reciente y no tiene versiones publicadas. La BBS y la administración remota se han probado con tests y radios simuladas, todavía no en antena.</p></div>
+<dl><dt>Entrar desde fuera</dt><dd>Por VPN.</dd><dt>Quitar los bots</dt><dd><code>MESHCORE_DISABLE_BOTS=true</code></dd><dt>Pedir contraseña</dt><dd><code>MESHCORE_BASIC_AUTH_USERNAME</code> y <code>MESHCORE_BASIC_AUTH_PASSWORD</code>, siempre con HTTPS.</dd><dt>GIF</dt><dd>El navegador pide las imágenes a Giphy. Puedes apagarlo en los ajustes.</dd></dl>
+</div></section>
+
+<section id="familia" class="w"><h2>Los otros proyectos</h2><ul class="fam">
+<li><a href="https://xejarque.github.io/meshtacore-firmware/"><small>Firmware</small><b>Meshtacore</b><span>Parte de Meshtastic y le añade MeshCore en la misma radio.</span></a></li>
+<li><a href="https://xejarque.github.io/ZephtaCore/"><small>Firmware</small><b>ZephtaCore</b><span>Parte de ZephCore, habla MeshCore y Meshtastic, y puede alojar una BBS.</span></a></li>
+<li><a href="https://xejarque.github.io/nexus-android/"><small>App de móvil</small><b>MeshtaCore para Android</b><span>Mensajes, nodos y mapa de las dos redes, con diagnóstico de radio.</span></a></li>
+<li><a href="https://xejarque.github.io/zephbbs-app/"><small>App gráfica</small><b>ZephBBS</b><span>Tablones, correo y partidas en una BBS por radio. Con demo.</span></a></li>
+<li><a href="https://xejarque.github.io/zephbbs-cli/"><small>Terminal</small><b>zbbs</b><span>La misma BBS, desde una ventana de terminal.</span></a></li>
+</ul></section>
+</main>
+<footer><div class="w"><p>RemoteTerm es obra de <a href="https://github.com/jkingsman/Remote-Terminal-for-MeshCore">Jack Kingsman</a> y se distribuye con licencia MIT. Este fork conserva la licencia y el crédito. Mapa de la captura: datos de OpenStreetMap, estilo de OpenTopoMap (CC-BY-SA).</p><p>Meshtastic® is a registered trademark of Meshtastic LLC. Este proyecto no está afiliado a MeshCore ni a Meshtastic.</p></div></footer>
+<script src="web.js"></script>
+</body></html>

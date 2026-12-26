@@ -11,25 +11,19 @@ describe('richPayloadPreference utilities', () => {
     localStorage.clear();
   });
 
-  it('defaults to off when unset', () => {
-    expect(getSavedRenderRichPayloads()).toBe(false);
-  });
-
-  it('returns true when enabled', () => {
-    localStorage.setItem(RENDER_RICH_PAYLOADS_KEY, 'true');
+  it('defaults to on when unset', () => {
     expect(getSavedRenderRichPayloads()).toBe(true);
   });
 
-  it('treats any non-"true" value as off', () => {
-    localStorage.setItem(RENDER_RICH_PAYLOADS_KEY, 'yes');
+  it('stays off once switched off', () => {
+    setSavedRenderRichPayloads(false);
+    expect(localStorage.getItem(RENDER_RICH_PAYLOADS_KEY)).toBe('false');
     expect(getSavedRenderRichPayloads()).toBe(false);
   });
 
-  it('persists when enabled and clears the key when disabled', () => {
-    setSavedRenderRichPayloads(true);
-    expect(localStorage.getItem(RENDER_RICH_PAYLOADS_KEY)).toBe('true');
-
+  it('persists when enabled again', () => {
     setSavedRenderRichPayloads(false);
-    expect(localStorage.getItem(RENDER_RICH_PAYLOADS_KEY)).toBeNull();
+    setSavedRenderRichPayloads(true);
+    expect(getSavedRenderRichPayloads()).toBe(true);
   });
 });

@@ -27,6 +27,7 @@ import {
 const RepeaterDashboard = lazy(() =>
   import('./RepeaterDashboard').then((m) => ({ default: m.RepeaterDashboard }))
 );
+const BbsView = lazy(() => import('../firmware/bbs/BbsView').then((m) => ({ default: m.BbsView })));
 const MapView = lazy(() => import('./MapView').then((m) => ({ default: m.MapView })));
 const VisualizerView = lazy(() =>
   import('./VisualizerView').then((m) => ({ default: m.VisualizerView }))
@@ -250,6 +251,14 @@ export function ConversationPane({
     return null;
   }
 
+  if (activeConversation.type === 'bbs') {
+    return (
+      <Suspense fallback={<LoadingPane label="Loading BBS..." />}>
+        <BbsView contacts={contacts} />
+      </Suspense>
+    );
+  }
+
   if (activeConversation.type === 'trace') {
     return <TracePane contacts={contacts} config={config} onRunTracePath={onRunTracePath} />;
   }
@@ -364,6 +373,7 @@ export function ConversationPane({
           disabled={!health?.radio_connected}
           conversationType={activeConversation.type}
           senderName={config?.name}
+          contacts={contacts}
           placeholder={
             !health?.radio_connected
               ? 'Radio not connected'

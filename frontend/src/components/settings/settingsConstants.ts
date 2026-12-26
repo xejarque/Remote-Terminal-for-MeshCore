@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Cpu,
   Database,
   Info,
   MonitorCog,
@@ -11,6 +12,7 @@ import {
 
 export type SettingsSection =
   | 'radio'
+  | 'firmware'
   | 'local'
   | 'radio-app'
   | 'database'
@@ -20,6 +22,7 @@ export type SettingsSection =
 
 export const SETTINGS_SECTION_ORDER: SettingsSection[] = [
   'radio',
+  'firmware',
   'local',
   'fanout',
   'radio-app',
@@ -30,6 +33,7 @@ export const SETTINGS_SECTION_ORDER: SettingsSection[] = [
 
 export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
   radio: 'Radio',
+  firmware: 'Firmware',
   local: 'Local Configuration',
   'radio-app': 'Radio-App Management',
   database: 'Database',
@@ -40,6 +44,7 @@ export const SETTINGS_SECTION_LABELS: Record<SettingsSection, string> = {
 
 export const SETTINGS_SECTION_ICONS: Record<SettingsSection, LucideIcon> = {
   radio: RadioTower,
+  firmware: Cpu,
   local: MonitorCog,
   'radio-app': SlidersHorizontal,
   database: Database,

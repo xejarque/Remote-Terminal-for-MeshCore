@@ -69,8 +69,9 @@ class ContactRepository:
                                       route_override_path, route_override_len,
                                       route_override_hash_mode,
                                       last_advert, lat, lon, last_seen,
-                                      on_radio, last_contacted, first_seen)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                      on_radio, last_contacted, first_seen, is_meshtastic)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        COALESCE(?, 0))
                 ON CONFLICT(public_key) DO UPDATE SET
                     name = COALESCE(excluded.name, contacts.name),
                     type = CASE WHEN excluded.type = 0 THEN contacts.type ELSE excluded.type END,
@@ -103,7 +104,8 @@ class ContactRepository:
                     END,
                     on_radio = COALESCE(excluded.on_radio, contacts.on_radio),
                     last_contacted = COALESCE(excluded.last_contacted, contacts.last_contacted),
-                    first_seen = COALESCE(contacts.first_seen, excluded.first_seen)
+                    first_seen = COALESCE(contacts.first_seen, excluded.first_seen),
+                    is_meshtastic = MAX(contacts.is_meshtastic, excluded.is_meshtastic)
                 """,
                 (
                     contact_row.public_key.lower(),
@@ -124,6 +126,7 @@ class ContactRepository:
                     contact_row.on_radio,
                     contact_row.last_contacted,
                     contact_row.first_seen,
+                    contact_row.is_meshtastic,
                 ),
             ):
                 pass
@@ -180,6 +183,9 @@ class ContactRepository:
             last_contacted=row["last_contacted"],
             last_read_at=row["last_read_at"],
             first_seen=row["first_seen"],
+            is_meshtastic=(
+                bool(row["is_meshtastic"]) if "is_meshtastic" in available_columns else False
+            ),
         )
 
     @staticmethod
@@ -471,6 +477,16 @@ class ContactRepository:
                     keep_keys,
                 ):
                     pass
+
+    @staticmethod
+    async def get_meshtastic_keys() -> set[str]:
+        """Return the public keys of contacts bridged from Meshtastic."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT public_key FROM contacts WHERE is_meshtastic = 1"
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return {row["public_key"] for row in rows}
 
     @staticmethod
     async def get_favorites() -> list[Contact]:

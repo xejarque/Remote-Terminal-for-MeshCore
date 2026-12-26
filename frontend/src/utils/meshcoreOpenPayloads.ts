@@ -81,6 +81,22 @@ export function parseGif(text: string): string | null {
   return match ? match[1] : null;
 }
 
+// Meshtacore and other clients send a plain Giphy link instead of `g:<id>`:
+// a page (giphy.com/gifs/some-slug-<id>) or the image itself (media/i.giphy.com).
+const GIPHY_PAGE =
+  /^https?:\/\/(?:www\.)?giphy\.com\/gifs\/(?:[\w-]*-)?([A-Za-z0-9]+)\/?(?:\?\S*)?$/;
+const GIPHY_IMAGE =
+  /^https?:\/\/(?:media\d*|i)\.giphy\.com\/(?:media\/(?:v1\.[\w-]+\/)?)?([A-Za-z0-9]+)(?:\/[\w-]+)?\.(?:gif|webp)(?:\?\S*)?$/;
+
+/**
+ * Parse a message that is just a Giphy link. Only the id is kept: the image is
+ * always loaded from media.giphy.com, never from the address in the message.
+ */
+export function parseGiphyLink(text: string): string | null {
+  const body = text.trim();
+  return (GIPHY_PAGE.exec(body) ?? GIPHY_IMAGE.exec(body))?.[1] ?? null;
+}
+
 /** Build the Giphy media URL for a GIF id. */
 export function giphyUrlForId(gifId: string): string {
   return `https://media.giphy.com/media/${gifId}/giphy.gif`;

@@ -1,0 +1,35 @@
+# Two radios, two RemoteTerm instances: a ZephtaCore companion on USB and a
+# Meshtacore node on the network. See docs/firmwares.md.
+#
+#   docker compose -f docker-compose.two-radios.example.yml up -d --build
+
+services:
+  zephtacore:
+    # Built from this repository: the upstream image lacks these firmwares.
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data/zephtacore:/app/data
+    devices:
+      - /dev/serial/by-id/your-zephtacore-radio:/dev/meshcore-radio
+    environment:
+      MESHCORE_DATABASE_PATH: data/meshcore.db
+      MESHCORE_SERIAL_PORT: /dev/meshcore-radio
+    restart: unless-stopped
+
+  meshtacore:
+    build: .
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./data/meshtacore:/app/data
+      # Optional: the settings panels, read from your own checkout.
+      - ../meshtacore-firmware/custom_builder_web:/meshtacore-web:ro
+    environment:
+      MESHCORE_DATABASE_PATH: data/meshcore.db
+      MESHCORE_TCP_HOST: 192.168.1.50
+      MESHCORE_TCP_PORT: 4403
+      MESHCORE_RADIO_PROTOCOL: meshtastic
+      MESHCORE_MESHTACORE_WEB_DIR: /meshtacore-web
+    restart: unless-stopped

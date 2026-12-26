@@ -10,6 +10,7 @@ from app.repository import (
     ContactRepository,
 )
 from app.services import dm_ack_tracker
+from app.services.bbs import divert_bbs_line
 from app.services.contact_reconciliation import (
     promote_prefix_contacts_for_contact,
     record_contact_name_and_reconcile,
@@ -20,7 +21,10 @@ from app.services.dm_ingest import (
     resolve_direct_message_sender_metadata,
     resolve_fallback_direct_message_context,
 )
+from app.services.radio_runtime import radio_runtime
 from app.websocket import broadcast_event
+from app.ztc.contacts import mark_meshtastic
+from app.ztc.mt_ingest import on_mt_channel_message
 
 if TYPE_CHECKING:
     from meshcore.events import Event, Subscription
@@ -74,6 +78,8 @@ async def on_contact_message(event: "Event") -> None:
         contact_repository=ContactRepository,
         log=logger,
     )
+    if divert_bbs_line(context.conversation_key, payload.get("text", "")):
+        return
     if context.skip_storage:
         logger.debug(
             "Skipping message from repeater %s (not stored in chat history)",
@@ -236,7 +242,10 @@ async def on_new_contact(event: "Event") -> None:
 
     logger.debug("New contact: %s", public_key[:12])
 
-    contact_upsert = ContactUpsert.from_radio_dict(public_key.lower(), payload, on_radio=False)
+    contact_upsert = mark_meshtastic(
+        ContactUpsert.from_radio_dict(public_key.lower(), payload, on_radio=False),
+        radio_runtime.firmware_kind,
+    )
 
     # Block new contacts whose type is in discovery_blocked_types, matching
     # the same guard in _process_advertisement.  Existing contacts (already
@@ -318,9 +327,10 @@ async def on_ack(event: "Event") -> None:
 def register_event_handlers(meshcore) -> None:
     """Register event handlers with the MeshCore instance.
 
-    Note: CHANNEL_MSG_RECV and ADVERTISEMENT events are NOT subscribed.
-    These are handled by the packet processor via RX_LOG_DATA to avoid
-    duplicate processing and ensure consistent handling.
+    Note: ADVERTISEMENT events are NOT subscribed, and CHANNEL_MSG_RECV only
+    for pinned Meshtastic slots. MeshCore traffic is handled by the packet
+    processor via RX_LOG_DATA to avoid duplicate processing and ensure
+    consistent handling.
 
     This function is safe to call multiple times (e.g., after reconnect).
     Existing handlers are unsubscribed before new ones are registered.
@@ -343,4 +353,7 @@ def register_event_handlers(meshcore) -> None:
     _active_subscriptions.append(meshcore.subscribe(EventType.PATH_UPDATE, on_path_update))
     _active_subscriptions.append(meshcore.subscribe(EventType.NEW_CONTACT, on_new_contact))
     _active_subscriptions.append(meshcore.subscribe(EventType.ACK, on_ack))
+    _active_subscriptions.append(
+        meshcore.subscribe(EventType.CHANNEL_MSG_RECV, on_mt_channel_message)
+    )
     logger.info("Event handlers registered")

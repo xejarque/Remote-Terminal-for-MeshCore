@@ -10,7 +10,8 @@ These are intended for diagnosing or working around radios that behave oddly, or
 |----------|---------|-------------|
 | `MESHCORE_ENABLE_MESSAGE_POLL_FALLBACK` | false | Run aggressive 10-second `get_msg()` fallback polling to check for messages ([docs](#message-poll-fallback)) |
 | `MESHCORE_FORCE_CHANNEL_SLOT_RECONFIGURE` | false | Disable channel-slot reuse and force `set_channel(...)` before every channel send ([docs](#force-channel-slot-reconfigure)) |
-| `MESHCORE_LOAD_WITH_AUTOEVICT` | false | Enable autoevict mode for contact loading ([docs](#autoevict-mode)) |
+| `MESHCORE_KEEP_RADIO_STATE` | true | Leave the radio's own channels and contacts alone. `false` restores the original's full management ([docs](docs/firmwares.md)) |
+| `MESHCORE_LOAD_WITH_AUTOEVICT` | false | Only with `MESHCORE_KEEP_RADIO_STATE=false`. Enable autoevict mode for contact loading ([docs](#autoevict-mode)) |
 | `__CLOWNTOWN_DO_CLOCK_WRAPAROUND` | false | Highly experimental: if the radio clock is ahead of system time, try forcing the clock to `0xFFFFFFFF`, wait for uint32 wraparound, and then retry normal time sync before falling back to reboot ([docs](#clock-wraparound)) |
 | `MESHCORE_ENABLE_LOCAL_PRIVATE_KEY_EXPORT` | false | Enable `GET /api/radio/private-key` to return the in-memory private key as hex for backup or migration. Only enable on a trusted network. Import via `PUT /api/radio/private-key` is always available. ([docs](#private-key-export)) |
 
@@ -43,6 +44,8 @@ The Radio Settings config export/import feature uses these endpoints. When expor
 
 ## Contact Loading Issues
 
+This section describes full management (`MESHCORE_KEEP_RADIO_STATE=false`). By default this fork does not reload the contacts of the radio.
+
 RemoteTerm loads favorite and recently active contacts onto the radio so that the radio can automatically acknowledge incoming DMs on your behalf. To do this, it first enumerates the radio's existing contact table, then reconciles it with the desired working set.
 
 On BLE connections with many contacts (or radios with large contact tables from organic advertisements), the initial contact enumeration may time out. If this happens, the app will still attempt to load your favorites and recent contacts onto the radio on a best-effort basis, but without a full snapshot of what's already on the radio, some adds may be redundant or fail.
@@ -55,6 +58,8 @@ If the radio's contact table is already full (from contacts added by advertiseme
 - If you don't need auto-DM acking, you can safely ignore these warnings — **sending and receiving messages is never affected**
 
 ### Autoevict Mode
+
+In this fork it only takes effect with `MESHCORE_KEEP_RADIO_STATE=false`.
 
 Setting `MESHCORE_LOAD_WITH_AUTOEVICT=true` enables an alternative contact loading strategy that avoids TABLE_FULL errors entirely. On connect, the app enables the radio's `AUTO_ADD_OVERWRITE_OLDEST` preference, which makes the radio automatically evict the oldest non-favorite contact when the contact table is full. This means:
 

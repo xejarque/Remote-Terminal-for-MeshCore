@@ -15,6 +15,7 @@ import { TelemetryPane } from './repeater/RepeaterTelemetryPane';
 import { AclPane } from './repeater/RepeaterAclPane';
 import { LppTelemetryPane } from './repeater/RepeaterLppTelemetryPane';
 import { ConsolePane } from './repeater/RepeaterConsolePane';
+import { RemoteZephtaCorePanel } from '../firmware/RemoteZephtaCorePanel';
 import { RepeaterLogin } from './RepeaterLogin';
 import { ServerLoginStatusBanner } from './ServerLoginStatusBanner';
 import { useRememberedServerPassword } from '../hooks/useRememberedServerPassword';
@@ -412,6 +413,7 @@ export function RoomServerPanel({ contact, onAuthenticatedChange }: RoomServerPa
                   refreshPane('lppTelemetry', () => api.roomLppTelemetry(contact.public_key))
                 }
               />
+              <RemoteZephtaCorePanel key={contact.public_key} publicKey={contact.public_key} />
               <ConsolePane
                 history={consoleHistory}
                 loading={consoleLoading}
