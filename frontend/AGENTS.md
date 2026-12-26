@@ -111,6 +111,7 @@ frontend/src/
 │   └── statusDotPulse.ts          # Status dot pulse animation helpers
 ├── components/
 │   ├── StatusBar.tsx
+│   ├── ConnectionDialog.tsx    # Pick the radio (USB / Bluetooth / network) and switch at runtime
 │   ├── Sidebar.tsx
 │   ├── ChatHeader.tsx          # Conversation header (trace, favorite, delete)
 │   ├── MessageList.tsx

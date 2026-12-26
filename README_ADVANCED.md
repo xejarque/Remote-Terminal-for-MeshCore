@@ -42,6 +42,24 @@ Import via `PUT /api/radio/private-key` is always available regardless of this s
 
 The Radio Settings config export/import feature uses these endpoints. When export is disabled, config exports will omit the private key and show a notice.
 
+## Choosing the Radio from the Web UI
+
+**Reconnect** in the status bar (or **Settings → Radio → Change connection**) lists the radios the server can reach and switches to the one you pick, without a restart.
+
+- Radios are searched from the machine running the server, not from the browser.
+- The choice is saved in the database and takes priority over `MESHCORE_SERIAL_PORT`, `MESHCORE_TCP_HOST` and `MESHCORE_BLE_ADDRESS`. **Forget this choice** returns to them.
+- Messages and contacts live in one database, so history from different radios is shown together.
+- A saved BLE PIN is stored unencrypted in the database. The API never returns it.
+- On macOS the system handles Bluetooth pairing: the first connection opens a window on the server asking for the PIN. It can take more than a minute to appear; the dialog shows which step the attempt is on.
+
+What each tab needs:
+
+| Tab | Requirements |
+|-----|--------------|
+| USB | A serial device visible to the server. In Docker, pass it through with `devices:`. |
+| Bluetooth | A Bluetooth adapter. On macOS, allow Bluetooth for the terminal app that runs the server. In Docker (Linux hosts only) the container needs the host's BlueZ through D-Bus. |
+| WiFi / network | Scans one `/24` private network for ports 5000 and 4403, only when you press **Scan**. In Docker's bridge network, type your LAN (for example `192.168.1.0/24`) or the radio's IP. |
+
 ## Contact Loading Issues
 
 This section describes full management (`MESHCORE_KEEP_RADIO_STATE=false`). By default this fork does not reload the contacts of the radio.

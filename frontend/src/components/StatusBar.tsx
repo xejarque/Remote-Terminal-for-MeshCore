@@ -9,7 +9,7 @@ import {
   Sun,
 } from 'lucide-react';
 import type { HealthStatus, RadioConfig } from '../types';
-import { api } from '../api';
+import { ConnectionDialog } from './ConnectionDialog';
 import { toast } from './ui/sonner';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { InstanceSelector } from '../firmware/InstanceSwitcher';
@@ -92,7 +92,7 @@ export function StatusBar({
           : connected
             ? 'Radio OK'
             : 'Radio Disconnected';
-  const [reconnecting, setReconnecting] = useState(false);
+  const [connectionDialogOpen, setConnectionDialogOpen] = useState(false);
   // Track the *effective* theme (follow-os is resolved to original/light) so the
   // toggle icon and action match what the user currently sees rendered.
   const [currentTheme, setCurrentTheme] = useState(getEffectiveTheme);
@@ -160,22 +160,6 @@ export function StatusBar({
       }
     };
   }, []);
-
-  const handleReconnect = async () => {
-    setReconnecting(true);
-    try {
-      const result = await api.reconnectRadio();
-      if (result.connected) {
-        toast.success('Reconnected', { description: result.message });
-      }
-    } catch (err) {
-      toast.error('Reconnection failed', {
-        description: err instanceof Error ? err.message : 'Check radio connection and power',
-      });
-    } finally {
-      setReconnecting(false);
-    }
-  };
 
   const handleThemeToggle = () => {
     const nextTheme = currentTheme === 'light' ? 'original' : 'light';
@@ -262,15 +246,21 @@ export function StatusBar({
         </div>
       )}
 
-      {(radioState === 'disconnected' || radioState === 'paused') && (
+      {(radioState === 'disconnected' ||
+        radioState === 'connecting' ||
+        radioState === 'paused') && (
         <button
-          onClick={handleReconnect}
-          disabled={reconnecting}
-          className="px-3 py-1 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={() => setConnectionDialogOpen(true)}
+          className="px-3 py-1 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {reconnecting ? 'Reconnecting...' : radioState === 'paused' ? 'Connect' : 'Reconnect'}
+          {radioState === 'paused' ? 'Connect' : 'Reconnect'}
         </button>
       )}
+      <ConnectionDialog
+        open={connectionDialogOpen}
+        onOpenChange={setConnectionDialogOpen}
+        health={health}
+      />
       <button
         onClick={onSettingsClick}
         className={cn(

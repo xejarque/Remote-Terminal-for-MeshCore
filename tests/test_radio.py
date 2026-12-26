@@ -127,6 +127,7 @@ class TestRadioManagerConnect:
         with (
             patch("app.radio.settings") as mock_settings,
             patch("app.radio.MeshCore") as mock_meshcore,
+            patch("app.radio.platform.system", return_value="Linux"),
         ):
             mock_settings.connection_type = "ble"
             mock_settings.ble_address = "AA:BB:CC:DD:EE:FF"

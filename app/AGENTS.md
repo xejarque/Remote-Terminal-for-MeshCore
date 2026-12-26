@@ -247,6 +247,8 @@ Web Push is a standalone subsystem in `app/push/`, separate from the fanout modu
 - `POST /radio/disconnect`
 - `POST /radio/reboot`
 - `POST /radio/reconnect`
+- `GET|PUT|DELETE /radio/connection` — connection in use; `PUT` switches radio and saves the choice (overrides `MESHCORE_*`), `DELETE` forgets it. The BLE PIN is never returned
+- `POST /radio/connection/scan` — find radios over `usb`, `ble` (subprocess, `services/ble_scan.py`) or `tcp` (one private `/24`). Code: `routers/connection.py`, `services/radio_discovery.py`, `connection.py`; read the target from `radio_manager.connection_config`, not from `settings`
 
 ### Contacts
 - `GET /contacts`

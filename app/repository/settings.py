@@ -356,6 +356,27 @@ class AppSettingsRepository:
             )
 
     @staticmethod
+    async def get_radio_connection() -> str:
+        """Return the saved radio connection as JSON ('' when unset).
+
+        Internal-only column: it can hold a BLE PIN.
+        """
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT radio_connection FROM app_settings WHERE id = 1"
+            ) as cursor:
+                row = await cursor.fetchone()
+        return (row["radio_connection"] or "") if row else ""
+
+    @staticmethod
+    async def set_radio_connection(value: str) -> None:
+        """Save the radio connection chosen in the UI."""
+        async with db.tx() as conn:
+            await conn.execute(
+                "UPDATE app_settings SET radio_connection = ? WHERE id = 1", (value,)
+            )
+
+    @staticmethod
     async def get_push_conversations() -> list[str]:
         """Return the global list of push-enabled conversation state keys.
 

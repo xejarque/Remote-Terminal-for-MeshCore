@@ -47,6 +47,7 @@ from fastapi.responses import JSONResponse
 from app.api_docs import API_DESCRIPTION, API_TAGS_METADATA, register_api_docs_routes
 from app.config import settings as server_settings
 from app.config import setup_logging
+from app.connection import load_saved_connection
 from app.database import db
 from app.frontend_static import (
     register_first_available_frontend_static_routes,
@@ -63,6 +64,7 @@ from app.radio_sync import (
 from app.routers import (
     bbs,
     channels,
+    connection,
     contacts,
     debug,
     fanout,
@@ -121,6 +123,16 @@ async def lifespan(app: FastAPI):
 
     await ensure_default_channels()
     await start_radio_stats_sampling()
+
+    # A connection chosen in the web UI wins over the MESHCORE_* variables
+    try:
+        saved_connection = await load_saved_connection()
+    except Exception:
+        saved_connection = None
+        logger.warning("Failed to load the saved radio connection", exc_info=True)
+    if saved_connection:
+        logger.info("Using the radio connection saved from the web UI (%s)", saved_connection.type)
+        radio_manager.connection_override = saved_connection
 
     # Always start connection monitor (even if initial connection failed)
     await radio_manager.start_connection_monitor()
@@ -210,6 +222,7 @@ app.include_router(health.router, prefix="/api")
 app.include_router(debug.router, prefix="/api")
 app.include_router(fanout.router, prefix="/api")
 app.include_router(radio.router, prefix="/api")
+app.include_router(connection.router, prefix="/api")
 app.include_router(contacts.router, prefix="/api")
 app.include_router(repeaters.router, prefix="/api")
 app.include_router(rooms.router, prefix="/api")
