@@ -19,6 +19,9 @@ Role = Literal["companion", "repeater"]
 
 ZEPHTACORE_CATALOG = Path(__file__).parent / "ztc" / "catalog.json"
 
+#: A ZephtaCore companion reads these but refuses to change them.
+_COMPANION_READ_ONLY = frozenset({"owner.info", "int.thresh", "loop.detect"})
+
 
 class CommandParam(BaseModel):
     key: str
@@ -57,12 +60,19 @@ def catalog_for(kind: str, role: Role = "companion") -> list[Command]:
     commands = [c for c in load_catalog() if role in c.roles]
     if kind != "zephtacore":
         commands = [c for c in commands if not c.id.startswith(("mt.", "mc.", "zc."))]
+    elif role == "companion":
+        commands = [
+            c.model_copy(update={"write": None}) if c.id in _COMPANION_READ_ONLY else c
+            for c in commands
+        ]
     return commands
 
 
 _REQUEST_TAG = re.compile(r"^.{2}\|")
 _ALWAYS_DANGER = re.compile(
-    r"^(reboot|erase|poweroff|shutdown|clkreboot|start\s+(dfu|ota)|password|set\s+prv\.key|"
+    # The firmware matches these by their start: "rebootx" reboots too.
+    r"^(reboot|poweroff|shutdown|clkreboot|start\s+(dfu|ota))"
+    r"|^(erase|password|set\s+prv\.key|"
     r"set\s+(radio|freq|sf|bw|cr|tx)|set\s+autoshutdown|region\s+(load|remove)|setperm)(\s|$)"
     r"|\sreset\s+confirm$|^mc\.bbs\.reset\s+confirm"
     # Off the mesh frequency, off altogether below a voltage, or the log gone.

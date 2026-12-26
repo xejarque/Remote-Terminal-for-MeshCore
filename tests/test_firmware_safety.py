@@ -23,6 +23,8 @@ def command(command_id: str, role: str = "companion"):
         "log erase",
         "mt.channel.remove Cat",
         "mc.bbs.del 1 2",
+        "rebootx",
+        "poweroff now",
     ],
 )
 def test_lines_that_need_confirmation(line):
@@ -52,6 +54,11 @@ def test_autoshutdown_is_offered_where_it_exists():
     remote = {c.id for c in catalog_for("zephtacore", "repeater")}
     assert "zc.autoshutdown" in remote
     assert not remote & {"autoshutdown", "erase", "stats-core", "get acl"}
+
+
+def test_a_companion_only_reads_what_it_cannot_change():
+    assert command("owner.info").write is None and command("owner.info").read
+    assert command("owner.info", "repeater").write
 
 
 @pytest.mark.parametrize(

@@ -21,6 +21,21 @@ describe('values as a T1000-E reports them', () => {
     }
   });
 
+  it('reads a duty cycle that is always on', () => {
+    expect(toParamValues(command('int'), 'always on (0)')).toEqual({ value: '0' });
+  });
+
+  it('does not split a list of drop rules into the fields', () => {
+    const drop = { params: [{ key: 'rule' }, { key: 'value' }] } as FirmwareCommand;
+    expect(toParamValues(drop, 'text 3 position 0')).toEqual({ rule: '', value: '' });
+  });
+
+  it('offers to set again only a channel with the public key', () => {
+    const channel = { ...command('text'), id: 'mt.channel' };
+    expect(toParamValues(channel, 'LongFast (default key)')).toEqual({ value: 'LongFast default' });
+    expect(toParamValues(channel, 'Ours (custom key)')).toEqual({ value: '' });
+  });
+
   it('reads the state at the start of a long report', () => {
     expect(toParamValues(command('toggle'), 'on eligible=0 votes=0/0\r\n 788c h0')).toEqual({
       value: 'on',

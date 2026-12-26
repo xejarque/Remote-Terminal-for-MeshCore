@@ -212,6 +212,8 @@ describe('BBS texts', () => {
   it('does not invite to repeat a write without confirmation', () => {
     const timeout = new Error('Timeout waiting for POST (seq=1)');
     expect(bbsErrorText(timeout, 'es', true)).toContain('antes de repetirlo');
+    const unsure = new Error('The radio did not confirm the line; it may have been sent');
+    expect(bbsErrorText(unsure, 'es', true)).toContain('antes de repetirlo');
     expect(bbsErrorText(new Error('POST failed: RATE_LIMIT'), 'en')).toContain('Too fast');
   });
 });

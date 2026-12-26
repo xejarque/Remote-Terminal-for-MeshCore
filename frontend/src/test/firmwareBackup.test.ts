@@ -55,6 +55,17 @@ describe('node backup', () => {
     ]);
   });
 
+  it('can set a node back to having no extra SF', async () => {
+    const none = vi.fn(async (command: string) =>
+      command === 'get extra.sf' ? 'No extra SF configured' : 'Error: unknown'
+    );
+    const { backup } = await collectBackup(none, { secrets: false });
+    expect(backup.settings['extra.sf']).toBe('');
+    const now = { ...backup, settings: { 'extra.sf': '10,11' } };
+    expect(diffBackup(now, backup).map((d) => d.key)).toEqual(['extra.sf']);
+    expect(restoreCommands(backup, new Set(['extra.sf']))).toEqual(['set extra.sf off']);
+  });
+
   it('never shows a password among the refused commands', async () => {
     expect(
       await restoreBackup(cli, ['password hunter2', 'mc.room.password x', 'set guest.password y'])

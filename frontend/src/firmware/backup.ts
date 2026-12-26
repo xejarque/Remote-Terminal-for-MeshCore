@@ -97,8 +97,9 @@ export const SETTINGS: Setting[] = [
   {
     key: 'extra.sf',
     read: 'get extra.sf',
-    parse: word(/^(\d+(?:,\d+)*)$/),
-    write: (v) => [`set extra.sf ${v.replace(/,/g, ' ')}`],
+    // Without any, the node answers with a sentence.
+    parse: (reply) => (reply === 'No extra SF configured' ? '' : word(/^(\d+(?:,\d+)*)$/)(reply)),
+    write: (v) => [`set extra.sf ${v ? v.replace(/,/g, ' ') : 'off'}`],
   },
   plain('rxduty'),
   plain('lat'),
@@ -303,7 +304,7 @@ export function diffBackup(current: Backup, saved: Backup): Difference[] {
       wanted !== current.settings[s.key] &&
       s.write(wanted).length > 0 &&
       // There is no command that sets an empty trigger or text.
-      (wanted !== '' || s.key === 'ro.password' || s.key === 'z.room.password')
+      (wanted !== '' || ['ro.password', 'z.room.password', 'extra.sf'].includes(s.key))
     );
   }).map((s) => ({
     key: s.key,

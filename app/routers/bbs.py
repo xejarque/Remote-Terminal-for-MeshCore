@@ -97,5 +97,7 @@ async def send_bbs_line(public_key: str, request: BbsLineRequest) -> BbsLineResp
         # Never retried here: a repeated post or delete would run twice on the BBS.
         result = await mc.commands.send_msg(dst=target, msg=line, timestamp=_next_timestamp())
     if result is None or result.type == EventType.ERROR:
-        raise HTTPException(status_code=422, detail="The radio could not send the line")
+        raise HTTPException(
+            status_code=422, detail="The radio did not confirm the line; it may have been sent"
+        )
     return BbsLineResponse()

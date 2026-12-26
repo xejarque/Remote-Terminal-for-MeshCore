@@ -80,6 +80,12 @@ export function CommandRow({
   const title = command.title[lang];
   const help = command.help[lang];
   const missing = command.params.some((p) => !p.optional && !values[p.key]?.trim());
+  // Whether the fields fail to show all that the node said.
+  const shown = current?.value != null ? toParamValues(command, current.value) : {};
+  const partly =
+    command.params.length === 1
+      ? shown[command.params[0].key] !== current?.value
+      : command.params.some((p) => !shown[p.key]);
 
   return (
     <div className="space-y-1 border-b border-border/60 py-2 last:border-b-0">
@@ -126,12 +132,9 @@ export function CommandRow({
       {help && help !== title && <p className="text-xs text-muted-foreground">{help}</p>}
       {current?.error && <p className="text-xs text-destructive">{current.error}</p>}
       {/* Also under a setting whose field shows only part of what the node said */}
-      {current?.value != null &&
-        (command.kind === 'report' ||
-          (command.params.length === 1 &&
-            toParamValues(command, current.value)[command.params[0].key] !== current.value)) && (
-          <pre className="whitespace-pre-wrap font-mono text-xs">{current.value}</pre>
-        )}
+      {current?.value != null && (command.kind === 'report' || !command.write || partly) && (
+        <pre className="whitespace-pre-wrap font-mono text-xs">{current.value}</pre>
+      )}
       {reply && <pre className="whitespace-pre-wrap font-mono text-xs">{reply}</pre>}
     </div>
   );

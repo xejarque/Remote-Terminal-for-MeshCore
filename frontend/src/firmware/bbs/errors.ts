@@ -55,7 +55,11 @@ const property = (err: unknown, name: string): string => {
 export function bbsErrorText(err: unknown, lang: Lang, write = false): string {
   const message = err instanceof Error ? err.message : String(err);
   const es = lang === 'es';
-  if (message.startsWith('Timeout waiting for ')) {
+  // No answer from the BBS, or the radio not saying whether the line went out.
+  if (
+    message.startsWith('Timeout waiting for ') ||
+    message.startsWith('The radio did not confirm the line')
+  ) {
     if (write) {
       return es
         ? 'La BBS no lo ha confirmado. Actualiza y comprueba si llegó antes de repetirlo.'
