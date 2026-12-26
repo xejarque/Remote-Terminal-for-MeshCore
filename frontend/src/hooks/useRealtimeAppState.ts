@@ -8,6 +8,7 @@ import {
 import { api } from '../api';
 import type { UseWebSocketOptions } from '../useWebSocket';
 import { toast } from '../components/ui/sonner';
+import { isSwitchingConnection } from '../utils/connectionSwitch';
 import { getStateKey } from '../utils/conversationState';
 import { mergeContactIntoList } from '../utils/contactMerge';
 import { getContactDisplayName } from '../utils/pubkey';
@@ -154,7 +155,7 @@ export function useRealtimeAppState({
           } else {
             if (nextRadioState === 'paused') {
               toast.success('Radio connection paused');
-            } else {
+            } else if (!isSwitchingConnection()) {
               toast.error('Radio disconnected', {
                 description: 'Check radio connection and power',
               });

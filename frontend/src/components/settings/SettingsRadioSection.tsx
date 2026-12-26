@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { api } from '../../api';
+import { ConnectionDialog } from '../ConnectionDialog';
 import { RADIO_PRESETS } from '../../utils/radioPresets';
 import { stripRegionScopePrefix } from '../../utils/regionScope';
 import type {
@@ -689,6 +690,8 @@ export function SettingsRadioSection({
     if (data) await applyImport(data);
   };
 
+  const [connectionDialogOpen, setConnectionDialogOpen] = useState(false);
+
   const radioState =
     health?.radio_state ?? (health?.radio_initializing ? 'initializing' : 'disconnected');
   const connectionActionLabel =
@@ -795,6 +798,19 @@ export function SettingsRadioSection({
         >
           {connectionBusy ? `${connectionActionLabel}...` : connectionActionLabel}
         </Button>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setConnectionDialogOpen(true)}
+          className="w-full"
+        >
+          Change connection
+        </Button>
+        <ConnectionDialog
+          open={connectionDialogOpen}
+          onOpenChange={setConnectionDialogOpen}
+          health={health}
+        />
         <p className="text-[0.8125rem] text-muted-foreground">
           Disconnect pauses automatic reconnect attempts so another device can use the radio.
         </p>

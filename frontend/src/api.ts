@@ -25,6 +25,11 @@ import type {
   RadioDiscoveryTarget,
   PathDiscoveryResponse,
   PushSubscriptionInfo,
+  RadioConnection,
+  RadioConnectionChange,
+  RadioConnectionRequest,
+  RadioScanResult,
+  ScanKind,
   ResendChannelMessageResponse,
   RepeaterAclResponse,
   RepeaterAdvertIntervalsResponse,
@@ -143,6 +148,19 @@ export const api = {
   reconnectRadio: () =>
     fetchJson<{ status: string; message: string; connected: boolean }>('/radio/reconnect', {
       method: 'POST',
+    }),
+  getRadioConnection: () => fetchJson<RadioConnection>('/radio/connection'),
+  setRadioConnection: (request: RadioConnectionRequest) =>
+    fetchJson<RadioConnectionChange>('/radio/connection', {
+      method: 'PUT',
+      body: JSON.stringify(request),
+    }),
+  resetRadioConnection: () =>
+    fetchJson<RadioConnectionChange>('/radio/connection', { method: 'DELETE' }),
+  scanForRadios: (kind: ScanKind, subnet?: string) =>
+    fetchJson<RadioScanResult>('/radio/connection/scan', {
+      method: 'POST',
+      body: JSON.stringify({ kind, subnet: subnet || null }),
     }),
 
   // Contacts

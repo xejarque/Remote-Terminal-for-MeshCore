@@ -12,6 +12,7 @@ from meshcore import EventType
 from pydantic import BaseModel, Field
 
 from app.config import get_recent_log_lines, settings
+from app.connection import ConnectionConfig
 from app.models import AppSettings
 from app.radio_sync import get_contacts_selected_for_radio_sync, get_radio_channel_limit
 from app.repository import AppSettingsRepository, MessageRepository, StatisticsRepository
@@ -110,6 +111,7 @@ class DebugHealthSummary(BaseModel):
 
 
 class DebugEnvironment(BaseModel):
+    connection_source: str = "server"
     connection_type: str
     serial_port: str
     serial_baudrate: int
@@ -219,13 +221,16 @@ def _coerce_live_max_channels(device_info: dict[str, Any] | None) -> int | None:
 
 
 def _build_environment() -> DebugEnvironment:
+    override = radio_runtime.connection_override
+    connection = override or ConnectionConfig.from_settings(settings)
     return DebugEnvironment(
-        connection_type=settings.connection_type,
-        serial_port=settings.serial_port,
+        connection_source="saved" if override else "server",
+        connection_type=connection.type,
+        serial_port=connection.serial_port,
         serial_baudrate=settings.serial_baudrate,
-        tcp_host=settings.tcp_host,
-        tcp_port=settings.tcp_port,
-        ble_address=settings.ble_address,
+        tcp_host=connection.tcp_host,
+        tcp_port=connection.tcp_port,
+        ble_address=connection.ble_address,
         log_level=settings.log_level,
         database_path=settings.database_path,
         disable_bots=settings.disable_bots,

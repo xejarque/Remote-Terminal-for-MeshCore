@@ -102,6 +102,61 @@ export interface RadioStatsSnapshot {
   direct_rx: number | null;
 }
 
+export type ConnectionType = 'serial' | 'tcp' | 'ble';
+export type RadioProtocol = 'auto' | 'meshcore' | 'meshtastic';
+export type ScanKind = 'usb' | 'ble' | 'tcp';
+
+export interface RadioConnection {
+  source: 'server' | 'saved';
+  type: ConnectionType;
+  serial_port: string;
+  tcp_host: string;
+  tcp_port: number;
+  ble_address: string;
+  has_ble_pin: boolean;
+  protocol: RadioProtocol;
+  /** The server's system asks for the BLE PIN itself. */
+  system_pairing?: boolean;
+  /** Step of the connection attempt in progress. */
+  progress?: 'searching' | 'connecting' | 'pairing' | 'syncing' | null;
+}
+
+export interface RadioConnectionRequest {
+  type: ConnectionType;
+  serial_port?: string;
+  tcp_host?: string;
+  tcp_port?: number;
+  ble_address?: string;
+  ble_pin?: string;
+  protocol?: RadioProtocol;
+}
+
+export interface RadioConnectionChange {
+  connection: RadioConnection;
+  connected: boolean;
+  error: string | null;
+}
+
+export interface DiscoveredRadio {
+  type: ConnectionType;
+  label: string;
+  detail: string;
+  protocol: RadioProtocol;
+  serial_port: string;
+  tcp_host: string;
+  tcp_port: number;
+  ble_address: string;
+  rssi: number | null;
+  current: boolean;
+}
+
+export interface RadioScanResult {
+  available: boolean;
+  reason: string | null;
+  subnet: string | null;
+  devices: DiscoveredRadio[];
+}
+
 export interface HealthStatus {
   status: string;
   radio_connected: boolean;
