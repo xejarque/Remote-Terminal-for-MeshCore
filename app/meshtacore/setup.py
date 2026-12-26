@@ -142,6 +142,7 @@ async def run_meshtacore_setup(radio_manager) -> None:
             for node in list(mc.nodes.values()):
                 if node.num != mc.my_node_num:
                     await import_node(node)
+            mc.release_held_packets()
         radio_manager._setup_complete = True
         logger.info("Meshtacore setup complete: %d nodes", len(mc.nodes))
     finally:

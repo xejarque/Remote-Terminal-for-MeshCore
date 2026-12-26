@@ -93,10 +93,11 @@ export function useBbsData<T>(
   useEffect(() => {
     latest.current = reader;
   });
-  const load = useCallback(
-    () => read(key, () => latest.current(), priority),
-    [key, read, priority]
-  );
+  const load = useCallback(() => {
+    // Now, not when its turn comes: by then the screen may show another key.
+    const reader = latest.current;
+    return read(key, reader, priority);
+  }, [key, read, priority]);
   const missing = value === undefined;
   useEffect(() => {
     if (auto && missing) void load();

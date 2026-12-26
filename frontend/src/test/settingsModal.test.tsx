@@ -906,7 +906,7 @@ describe('SettingsModal', () => {
     expect(screen.getByText(/Includes an estimated 60 false positives/)).toBeInTheDocument();
     // 0.0179% would render as a meaningless "0.0%", so the share is withheld
     expect(screen.queryByText(/0\.0%/)).not.toBeInTheDocument();
-    expect(screen.getByText(/70 of 391,757/)).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`70 of ${(391757).toLocaleString()}`))).toBeInTheDocument();
     // ...but the decryption-backed sender figure still stands
     expect(screen.getByText(/3 of 117/)).toBeInTheDocument();
     expect(screen.getByText(/2\.6%/)).toBeInTheDocument();

@@ -10,7 +10,7 @@ import logging
 import re
 import secrets
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from collections.abc import Callable
 
 from meshcore import EventType
@@ -31,6 +31,11 @@ CONFIG_TIMEOUT = 30.0
 HEARTBEAT_SECONDS = 300
 DM_ACK_TIMEOUT_MS = 90_000
 _PENDING_LIMIT = 64
+#: Packets kept from connecting until the app is ready to store them.
+_HELD_LIMIT = 512
+#: With the raw tunnel on, a frame's raw copy arrives just before its text. None
+#: for this long means the tunnel is off, whoever turned it off.
+RAW_RECENT_SECONDS = 60
 
 # Silence that ends a console reply, for one message and for a paged one.
 _QUIET_SINGLE = 0.8
@@ -44,6 +49,7 @@ _REMOTE_TIMEOUT = 60.0
 GROUP_COMMAND_INTERVAL = 5.0
 
 _DEVICE_COMMAND = re.compile(r"^/(?:mt|mc|mtc)-device\s+!([0-9a-f]{8})\s+\S", re.I)
+_RAW_OFF_COMMAND = re.compile(r"\bFEATURES\s+RAW\s+OFF\b", re.I)
 _GROUP_COMMAND = re.compile(r"^/(?:mt|mc|mtc)-group\s+\S+\s+\S", re.I)
 
 
@@ -149,7 +155,7 @@ class MeshtacoreRadio:
         self.channels: dict[int, codec.ChannelEntry] = {}
         self.self_info: dict = {}
         #: Set once MeshCore frames arrive through the raw tunnel.
-        self.raw_tunnel_seen = False
+        self.raw_seen_at = float("-inf")
         self.on_node_update: Callable[[codec.Node], None] | None = None
         self.on_delivery_failed: Callable[[str], None] | None = None
         #: The node's channels, or the modem settings some are named after, changed.
@@ -158,6 +164,9 @@ class MeshtacoreRadio:
         self._contacts: dict[str, dict] = {}
         self._subscriptions: list[_Subscription] = []
         self._tasks: set[asyncio.Task] = set()
+        # The node hands over its queued packets right after its configuration,
+        # before anyone listens. None when they are not being held.
+        self._held: deque[codec.Packet] | None = None
         self._config_nonce = 0
         self._config_done = asyncio.Event()
         self._heartbeat: asyncio.Task | None = None
@@ -179,8 +188,10 @@ class MeshtacoreRadio:
 
     async def connect(self, timeout: float = CONFIG_TIMEOUT) -> None:
         """Open the link and wait for the node to dump its configuration."""
-        await self.transport.connect()
         try:
+            # Inside: a link that opens only halfway has to be closed too.
+            await self.transport.connect()
+            self._held = deque(maxlen=_HELD_LIMIT)
             self._config_nonce = secrets.randbelow(0xFFFFFF) + 1
             self._config_done.clear()
             await self.transport.send(codec.want_config(self._config_nonce))
@@ -191,6 +202,15 @@ class MeshtacoreRadio:
             await self.transport.close()
             raise
         self._heartbeat = asyncio.create_task(self._heartbeat_loop())
+
+    def release_held_packets(self) -> None:
+        """Deliver what arrived before the app was listening, in order."""
+        held, self._held = self._held, None
+        for packet in held or ():
+            try:
+                self._handle_packet(packet)
+            except ValueError as exc:
+                logger.warning("Ignoring a malformed packet from the node: %s", exc)
 
     async def _heartbeat_loop(self) -> None:
         while True:
@@ -257,6 +277,10 @@ class MeshtacoreRadio:
             subscription.unsubscribe()
 
     # ------------------------------------------------------------- contacts
+
+    @property
+    def raw_tunnel_active(self) -> bool:
+        return time.monotonic() - self.raw_seen_at < RAW_RECENT_SECONDS
 
     def node_num_for_key(self, public_key: str) -> int | None:
         num = num_from_key(public_key)
@@ -343,16 +367,22 @@ class MeshtacoreRadio:
             self._update_self_info()
             self._config_done.set()
         if message.rebooted:
+            # Its raw tunnel may be off now; the next raw frame says otherwise.
+            self.raw_seen_at = float("-inf")
             # The node forgot this session: ask for its configuration again.
             self._spawn(self.transport.send(codec.want_config(self._config_nonce)))
         if message.packet is not None:
             self._handle_packet(message.packet)
 
     def _handle_packet(self, packet: codec.Packet) -> None:
+        # Not while a command runs: its replies are awaited already.
+        if self._held is not None and self._console_replies is None:
+            self._held.append(packet)
+            return
         if packet.encrypted.startswith(codec.RAW_MAGIC):
             raw = self._raw.feed(packet.encrypted)
             if raw is not None:
-                self.raw_tunnel_seen = True
+                self.raw_seen_at = time.monotonic()
                 self.emit(
                     EventType.RX_LOG_DATA,
                     {"payload": raw.hex(), "snr": packet.rx_snr, "rssi": packet.rx_rssi},
@@ -401,7 +431,7 @@ class MeshtacoreRadio:
             )
             return
         channel = self.bridged_channels.get(packet.channel)
-        if channel is None or (channel.meshcore and self.raw_tunnel_seen):
+        if channel is None or (channel.meshcore and self.raw_tunnel_active):
             # With the raw tunnel on, MeshCore texts arrive as packets instead.
             return
         # The firmware's generic "MeshCore" sender carries texts without a name prefix.
@@ -447,7 +477,7 @@ class MeshtacoreRadio:
         index, text, sent_at, meshcore = channel
         if error:
             self._report_failure(f"Channel message not heard by any repeater (error {error})")
-        elif not (meshcore and self.raw_tunnel_seen):
+        elif not (meshcore and self.raw_tunnel_active):
             # Count it like an echo of our own text heard on the air.
             self.emit(
                 EventType.CHANNEL_MSG_RECV,
@@ -537,6 +567,9 @@ class MeshtacoreRadio:
                     paged = paged or "Paging" in chunk or bool(re.match(r"^P\d+: ", chunk))
                 if not chunks:
                     raise ConnectionError("No reply from the node")
+                if target is None and _RAW_OFF_COMMAND.search(command):
+                    # MeshCore texts come as plain texts again.
+                    self.raw_seen_at = float("-inf")
                 return "\n".join(chunks)
             finally:
                 self._console_replies, self._console_target = None, None

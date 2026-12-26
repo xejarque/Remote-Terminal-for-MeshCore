@@ -4,6 +4,10 @@ import type { FirmwareCommand } from './api';
 export function toParamValues(command: FirmwareCommand, value: string): Record<string, string> {
   const params = command.params;
   if (params.length === 0) return {};
+  // How the node says there is nothing, or hides a secret: never to be written back.
+  if (/^(\((none|set|not set)\)|No extra SF configured)$/.test(value.trim())) {
+    return Object.fromEntries(params.map((param) => [param.key, '']));
+  }
   if (params.length === 1) {
     const [param] = params;
     if (param.type === 'toggle') {

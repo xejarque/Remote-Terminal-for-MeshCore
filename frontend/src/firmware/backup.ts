@@ -188,7 +188,8 @@ export const SETTINGS: Setting[] = [
   },
 ];
 
-const REFUSED = /^(>\s*)?(error|err[ :-]|\(err|unknown|board not supported|\?\?)/i;
+const REFUSED =
+  /^(>\s*)?(error|err[ :-]|\(err|unknown|board not supported|\?\?|unsupported|not supported|not available|cli not available|usage:|disable bbs first|reset incomplete|removed -)/i;
 const isLine = (text: unknown): text is string =>
   // A value goes into a command line: a control character could add another one.
   // eslint-disable-next-line no-control-regex
@@ -199,6 +200,9 @@ export const ADMIN_PASSWORD = 'password';
 
 /** What this server answers when a remote node stays silent. */
 const NO_REPLY = '(no response';
+
+/** Whether a trimmed reply says that the node refused the command or stayed silent. */
+export const isFailedReply = (reply: string) => REFUSED.test(reply) || reply.startsWith(NO_REPLY);
 
 async function readSetting(cli: NodeCli, setting: Setting): Promise<string | null> {
   let reply = (await cli(setting.read)).trim();
@@ -332,7 +336,7 @@ export async function restoreBackup(cli: NodeCli, commands: string[]): Promise<s
   const refused: string[] = [];
   for (const command of commands) {
     const reply = (await cli(command)).trim();
-    if (REFUSED.test(reply) || reply.startsWith(NO_REPLY)) {
+    if (isFailedReply(reply)) {
       // Name the command only: its argument may be a password.
       const words = command.split(' ');
       refused.push(`${words.slice(0, words[0] === 'set' ? 2 : 1).join(' ')}: ${reply}`);

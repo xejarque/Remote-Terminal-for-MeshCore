@@ -3,12 +3,10 @@ import { api } from '../api';
 import { Button } from '../components/ui/button';
 import { toast } from '../components/ui/sonner';
 import { firmwareApi, type FirmwareCommand, type SettingValue } from './api';
+import { isFailedReply } from './backup';
 import { BackupPanel } from './BackupPanel';
 import { CommandGroups } from './CommandGroups';
 import { useLang } from './i18n';
-
-const failed = (reply: string) =>
-  /^(>\s*)?(error|err[ :-]|\(err|unknown|board not supported)/i.test(reply.trim());
 
 /**
  * Typed settings of a logged-in ZephtaCore repeater or room server. Every command
@@ -50,7 +48,7 @@ export function RemoteZephtaCorePanel({ publicKey }: { publicKey: string }) {
       for (const command of targets) {
         if (!command.read) continue;
         const reply = (await send(command.read)).trim();
-        const value: SettingValue = failed(reply)
+        const value: SettingValue = isFailedReply(reply)
           ? { value: null, error: reply }
           : { value: reply.replace(/^>\s*/, ''), error: null };
         setValues((prev) => ({ ...prev, [command.id]: value }));
@@ -63,9 +61,9 @@ export function RemoteZephtaCorePanel({ publicKey }: { publicKey: string }) {
       const shown = command.secret ? command.id : line;
       const warning = command.risk === 'danger' ? `\n\n${t('confirmDanger')}` : '';
       if (command.risk === 'danger' && !window.confirm(`${shown}${warning}`)) return;
-      const reply = await send(line);
+      const reply = (await send(line)).trim();
       setReplies((prev) => ({ ...prev, [command.id]: reply }));
-      if (failed(reply)) toast.error(t('failed'), { description: reply });
+      if (isFailedReply(reply)) toast.error(t('failed'), { description: reply });
       else toast.success(`${command.title[lang]}: ${t('applied')}`);
     });
 

@@ -15,6 +15,12 @@ describe('values as a T1000-E reports them', () => {
     expect(toParamValues(command('int'), 'Removed - Automatic AGC reset is on').value).toBe('');
   });
 
+  it('never offers to write back a placeholder', () => {
+    for (const said of ['(none)', '(set)', '(not set)', 'No extra SF configured']) {
+      expect(toParamValues(command('text'), said)).toEqual({ value: '' });
+    }
+  });
+
   it('reads the state at the start of a long report', () => {
     expect(toParamValues(command('toggle'), 'on eligible=0 votes=0/0\r\n 788c h0')).toEqual({
       value: 'on',

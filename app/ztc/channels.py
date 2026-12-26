@@ -34,7 +34,11 @@ async def scan_mt_slots(mc, radio_manager) -> int:
     Used after anything that can change the radio's channel table behind our
     back, such as an ``mt.channel.add`` typed in the console.
     """
-    from app.radio_sync import get_radio_channel_limit, upsert_channel_from_radio_slot
+    from app.radio_sync import (
+        get_radio_channel_limit,
+        mark_channels_off_radio,
+        upsert_channel_from_radio_slot,
+    )
 
     found: dict[str, int] = {}
     complete = True
@@ -49,6 +53,8 @@ async def scan_mt_slots(mc, radio_manager) -> int:
         if key_hex:
             found[key_hex] = slot
     radio_manager.replace_pinned_channel_slots(found, complete=complete)
+    if complete:
+        await mark_channels_off_radio(found, only=is_mt_channel_name)
     return len(found)
 
 

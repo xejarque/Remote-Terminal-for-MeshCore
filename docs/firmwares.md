@@ -52,8 +52,9 @@ Con `MESHCORE_KEEP_RADIO_STATE=false` vuelve la gestión completa del original.
 
 Lo que sigue sin compartirse es el **historial**: la radio entrega cada mensaje
 pendiente al primer cliente que lo pide, así que lo que lea RemoteTerm no llegará
-después al móvil, y al revés. Además, los cambios hechos desde otro cliente se
-ven aquí al volver a conectar.
+después al móvil, y al revés. Además, los canales que añadas, muevas o
+quites desde otro cliente aparecen aquí en el repaso de cada hora o al volver a
+conectar; los contactos, al volver a conectar.
 
 ## ZephtaCore
 
