@@ -90,6 +90,17 @@ describe('ConnectionDialog', () => {
     ).toBeInTheDocument();
   });
 
+  it('leaves the PIN to the system when the server pairs itself', async () => {
+    vi.spyOn(api, 'getRadioConnection').mockResolvedValue({ ...connection, system_pairing: true });
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(screen.getByRole('tab', { name: 'Bluetooth' }));
+
+    expect(await screen.findByText(/macOS asks for the PIN in its own window/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Pairing PIN')).not.toBeInTheDocument();
+  });
+
   it('only scans the network when asked', async () => {
     const user = userEvent.setup();
     renderDialog();

@@ -32,7 +32,7 @@ const PROGRESS_TEXT: Record<Progress, string> = {
   pairing:
     'Pairing. The first time, macOS asks for the PIN in a window on the server computer. ' +
     'It can take more than a minute to appear: keep waiting and type the PIN there.',
-  syncing: 'Connected. Loading contacts and channels...',
+  syncing: 'Connected. Loading contacts and channels... Changing radio waits for this to finish.',
 };
 const PROGRESS_POLL_MS = 1000;
 
@@ -277,7 +277,7 @@ export function ConnectionDialog({ open, onOpenChange, health }: ConnectionDialo
                 : 'Not connected'}
           </p>
           {!connected && (
-            <Button type="button" size="sm" disabled={busy} onClick={retry}>
+            <Button type="button" size="sm" disabled={busy || step !== null} onClick={retry}>
               Retry
             </Button>
           )}
@@ -326,22 +326,25 @@ export function ConnectionDialog({ open, onOpenChange, health }: ConnectionDialo
           </TabsContent>
 
           <TabsContent value="ble" className="space-y-3">
-            <div className="space-y-1">
-              <Label htmlFor="connection-ble-pin">Pairing PIN</Label>
-              <Input
-                id="connection-ble-pin"
-                type="password"
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder={connection?.has_ble_pin ? 'Saved for the current radio' : ''}
-                value={blePin}
-                onChange={(e) => setBlePin(e.target.value)}
-              />
+            {connection?.system_pairing ? (
               <p className="text-xs text-muted-foreground">
-                A server running on macOS asks for the PIN in its own window the first time, which
+                The first time, macOS asks for the PIN in its own window on the server computer. It
                 can take more than a minute to appear.
               </p>
-            </div>
+            ) : (
+              <div className="space-y-1">
+                <Label htmlFor="connection-ble-pin">Pairing PIN</Label>
+                <Input
+                  id="connection-ble-pin"
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder={connection?.has_ble_pin ? 'Saved for the current radio' : ''}
+                  value={blePin}
+                  onChange={(e) => setBlePin(e.target.value)}
+                />
+              </div>
+            )}
             <RadioList
               result={scans.ble}
               scanning={!!scanning.ble}

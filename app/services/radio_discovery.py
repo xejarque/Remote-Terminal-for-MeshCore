@@ -16,7 +16,7 @@ from pydantic import BaseModel, Field
 from serial.tools import list_ports
 
 from app.meshtacore.transport import TCP_PORT as MESHTASTIC_TCP_PORT
-from app.radio import detect_serial_devices
+from app.radio import create_or_discard, detect_serial_devices
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ PORT_TIMEOUT_SECONDS = 0.8
 PROBE_TIMEOUT_SECONDS = 5.0
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 # Carrier-grade NAT range, used by VPNs such as Tailscale.
-_SHARED_NETWORK = ipaddress.IPv4Network("100.64.0.0/10")
+SHARED_NETWORK = ipaddress.IPv4Network("100.64.0.0/10")
 
 
 class DiscoveredRadio(BaseModel):
@@ -160,7 +160,7 @@ def parse_subnet(value: str) -> ipaddress.IPv4Network:
         raise ValueError("Enter an IPv4 address or network, such as 192.168.1.0/24.") from exc
     if network.prefixlen < 24:
         raise ValueError("Scan at most a /24 network.")
-    if not (network.is_private or network.subnet_of(_SHARED_NETWORK)):
+    if not (network.is_private or network.subnet_of(SHARED_NETWORK)):
         raise ValueError("Only private networks can be scanned.")
     return network
 
@@ -186,7 +186,7 @@ async def _probe_meshcore(host: str, port: int) -> str | None:
     mc = None
     try:
         mc = await asyncio.wait_for(
-            MeshCore.create_tcp(host=host, port=port), PROBE_TIMEOUT_SECONDS
+            create_or_discard(MeshCore.create_tcp(host=host, port=port)), PROBE_TIMEOUT_SECONDS
         )
         if mc and mc.is_connected and mc.self_info:
             return mc.self_info.get("name") or ""

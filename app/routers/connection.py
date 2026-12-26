@@ -1,7 +1,10 @@
 """Choose which radio the server connects to."""
 
 import asyncio
+import ipaddress
 import logging
+import platform
+import socket
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -52,6 +55,9 @@ class ConnectionResponse(BaseModel):
     ble_address: str
     has_ble_pin: bool
     protocol: RadioProtocol
+    system_pairing: bool = Field(
+        default=False, description="The server's system asks for the BLE PIN itself"
+    )
     progress: ConnectProgress | None = Field(
         default=None, description="Step of the connection attempt in progress"
     )
@@ -66,6 +72,30 @@ class ConnectionChangeResponse(BaseModel):
 class DiscoverRequest(BaseModel):
     kind: Literal["usb", "ble", "tcp"]
     subnet: str | None = Field(default=None, description="Network to scan, for kind 'tcp'")
+
+
+def _system_pairing() -> bool:
+    return platform.system() == "Darwin"
+
+
+async def _require_local_host(host: str) -> None:
+    """Refuse a radio outside the local network.
+
+    The API accepts any origin, so without this a web page could point the server
+    at a radio on the internet. ``MESHCORE_TCP_HOST`` is not limited.
+    """
+    try:
+        found = await asyncio.to_thread(socket.getaddrinfo, host, None)
+    except (OSError, UnicodeError) as exc:
+        raise HTTPException(status_code=422, detail=f"Could not resolve {host}") from exc
+    for entry in found:
+        address = ipaddress.ip_address(str(entry[4][0]).split("%")[0])
+        if not (address.is_private or address in radio_discovery.SHARED_NETWORK):
+            raise HTTPException(
+                status_code=422,
+                detail="Only radios on a private network can be chosen here. "
+                "Use MESHCORE_TCP_HOST for any other.",
+            )
 
 
 def _progress() -> ConnectProgress | None:
@@ -85,6 +115,7 @@ def _current_connection() -> ConnectionResponse:
         ble_address=config.ble_address,
         has_ble_pin=bool(config.ble_pin),
         protocol=config.protocol,
+        system_pairing=_system_pairing(),
         progress=_progress(),
     )
 
@@ -131,12 +162,14 @@ async def set_connection(request: ConnectionRequest) -> ConnectionChangeResponse
 
     The choice is kept even when the radio does not answer.
     """
+    if request.type == "tcp":
+        await _require_local_host(request.tcp_host)
     pin = request.ble_pin if request.type == "ble" else ""
     if request.type == "ble":
         current = radio_manager.connection_config
         if not pin and current.ble_address == request.ble_address:
             pin = current.ble_pin
-        if not pin and request.protocol != "meshtastic":
+        if not pin and request.protocol != "meshtastic" and not _system_pairing():
             raise HTTPException(status_code=422, detail="A PIN is required for MeshCore over BLE")
 
     logger.info("Radio connection changed from the web UI (%s)", request.type)

@@ -49,6 +49,7 @@ The Radio Settings config export/import feature uses these endpoints. When expor
 - Radios are searched from the machine running the server, not from the browser.
 - The choice is saved in the database and takes priority over `MESHCORE_SERIAL_PORT`, `MESHCORE_TCP_HOST` and `MESHCORE_BLE_ADDRESS`. **Forget this choice** returns to them.
 - Messages and contacts live in one database, so history from different radios is shown together.
+- A network radio chosen here must be on a private network. For any other, use `MESHCORE_TCP_HOST`.
 - A saved BLE PIN is stored unencrypted in the database. The API never returns it.
 - On macOS the system handles Bluetooth pairing: the first connection opens a window on the server asking for the PIN. It can take more than a minute to appear; the dialog shows which step the attempt is on.
 

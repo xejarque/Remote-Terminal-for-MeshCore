@@ -7,9 +7,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from app.ble_pairing import PAIRING_TIMEOUT_SECONDS
 from app.config import Settings
 from app.connection import ConnectionConfig, load_saved_connection, save_connection
-from app.radio import RadioManager, _format_reconnect_failure, radio_manager
+from app.radio import (
+    RadioManager,
+    _format_reconnect_failure,
+    create_or_discard,
+    radio_manager,
+)
 from app.services import radio_discovery
 
 
@@ -123,6 +129,58 @@ class TestStuckConnection:
         assert "did not answer" in manager.last_connect_error
 
     @pytest.mark.asyncio
+    async def test_disconnect_stops_the_attempt(self):
+        manager = self._stuck_manager()
+        attempt = asyncio.create_task(manager.reconnect(broadcast_on_success=False))
+        await asyncio.sleep(0.01)
+
+        await manager.pause_connection()
+
+        assert await asyncio.wait_for(attempt, 1) is False
+
+    @pytest.mark.asyncio
+    async def test_abandoned_library_connect_is_closed_when_it_finishes(self):
+        release = asyncio.Event()
+        mc = MagicMock(connection_manager=None)
+        mc.disconnect = AsyncMock()
+
+        async def slow_create():
+            await release.wait()
+            return mc
+
+        attempt = asyncio.create_task(create_or_discard(slow_create()))
+        await asyncio.sleep(0.01)
+        attempt.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await attempt
+        release.set()
+        await asyncio.sleep(0.01)
+
+        mc.disconnect.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_a_dead_link_does_not_block_the_switch(self):
+        manager = RadioManager()
+        mc = MagicMock(connection_manager=None)
+        mc.disconnect = AsyncMock(side_effect=OSError("unplugged"))
+        manager._meshcore = mc
+        config = ConnectionConfig(type="tcp", tcp_host="10.0.0.9")
+
+        await manager.set_connection_override(config)
+
+        assert manager.meshcore is None
+        assert manager.connection_config is config
+
+    def test_waiting_for_a_pin_does_not_eat_into_the_connect_limit(self):
+        manager = RadioManager()
+        manager.connection_override = ConnectionConfig(type="ble", ble_address="AA")
+
+        with patch("app.radio.platform.system", return_value="Linux"):
+            usual = manager._attempt_timeout()
+        with patch("app.radio.platform.system", return_value="Darwin"):
+            assert manager._attempt_timeout() >= usual + PAIRING_TIMEOUT_SECONDS
+
+    @pytest.mark.asyncio
     async def test_choosing_another_radio_does_not_wait_for_it(self):
         manager = self._stuck_manager()
         attempt = asyncio.create_task(manager.reconnect(broadcast_on_success=False))
@@ -178,8 +236,31 @@ class TestConnectionApi:
 
     @pytest.mark.asyncio
     async def test_meshcore_ble_needs_a_pin(self, test_db, client, clean_manager):
+        with patch("app.routers.connection.platform.system", return_value="Linux"):
+            response = await client.put(
+                "/api/radio/connection", json={"type": "ble", "ble_address": "AA:BB"}
+            )
+
+        assert response.status_code == 422
+        assert await load_saved_connection() is None
+
+    @pytest.mark.asyncio
+    async def test_macos_asks_for_the_pin_itself(self, test_db, client, clean_manager):
+        with (
+            patch("app.routers.connection.platform.system", return_value="Darwin"),
+            patch.object(clean_manager, "reconnect", AsyncMock(return_value=False)),
+        ):
+            response = await client.put(
+                "/api/radio/connection", json={"type": "ble", "ble_address": "AA:BB"}
+            )
+
+        assert response.status_code == 200
+        assert response.json()["connection"]["system_pairing"] is True
+
+    @pytest.mark.asyncio
+    async def test_refuses_a_radio_outside_the_local_network(self, test_db, client, clean_manager):
         response = await client.put(
-            "/api/radio/connection", json={"type": "ble", "ble_address": "AA:BB"}
+            "/api/radio/connection", json={"type": "tcp", "tcp_host": "8.8.8.8"}
         )
 
         assert response.status_code == 422

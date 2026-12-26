@@ -115,6 +115,8 @@ export interface RadioConnection {
   ble_address: string;
   has_ble_pin: boolean;
   protocol: RadioProtocol;
+  /** The server's system asks for the BLE PIN itself. */
+  system_pairing?: boolean;
   /** Step of the connection attempt in progress. */
   progress?: 'searching' | 'connecting' | 'pairing' | 'syncing' | null;
 }

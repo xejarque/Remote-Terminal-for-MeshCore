@@ -11,7 +11,7 @@ from typing import cast
 from meshcore import MeshCore
 from serial.serialutil import SerialException
 
-from app.ble_pairing import wait_for_pairing
+from app.ble_pairing import FIND_TIMEOUT_SECONDS, PAIRING_TIMEOUT_SECONDS, wait_for_pairing
 from app.config import settings
 from app.connection import ConnectionConfig
 from app.firmware_profile import FirmwareKind, detect_firmware_kind, firmware_capabilities
@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 MAX_FRONTEND_RECONNECT_ERROR_BROADCASTS = 3
 # Some transports can wait forever (a BLE link dropped while pairing), and one
 # stuck attempt would block every later one.
-CONNECT_TIMEOUT_SECONDS = 150.0
+CONNECT_TIMEOUT_SECONDS = 120.0
 _SERIAL_PORT_ERROR_RE = re.compile(r"could not open port (?P<port>.+?):")
 
 
@@ -133,7 +133,7 @@ async def test_serial_device(port: str, baudrate: int, timeout: float = 3.0) -> 
     try:
         logger.debug("Testing serial device %s", port)
         mc = await asyncio.wait_for(
-            MeshCore.create_serial(port=port, baudrate=baudrate),
+            create_or_discard(MeshCore.create_serial(port=port, baudrate=baudrate)),
             timeout=timeout,
         )
 
@@ -174,6 +174,43 @@ async def find_radio_port(baudrate: int) -> str | None:
 
     logger.warning("No MeshCore radio found on any serial device")
     return None
+
+
+# A library call still pending this long after being abandoned is cancelled.
+ABANDONED_CONNECT_GRACE_SECONDS = 60.0
+_closing_tasks: set[asyncio.Task] = set()
+
+
+async def _close_client(mc: MeshCore) -> None:
+    try:
+        await RadioManager._disable_meshcore_auto_reconnect(mc)
+        await mc.disconnect()
+    except Exception as exc:
+        logger.debug("Failed to close an abandoned radio connection: %s", exc)
+
+
+def _close_when_connected(task: asyncio.Future) -> None:
+    if task.cancelled() or task.exception() is not None or task.result() is None:
+        return
+    closing = asyncio.create_task(_close_client(task.result()))
+    _closing_tasks.add(closing)
+    closing.add_done_callback(_closing_tasks.discard)
+
+
+async def create_or_discard(factory) -> MeshCore:
+    """Await a ``MeshCore.create_*`` call so that giving up does not leak its link.
+
+    The library hands the client over only once it has connected, so cancelling
+    the call would leave nothing to close. It is left to finish instead, and
+    whatever it opens is closed.
+    """
+    task = asyncio.ensure_future(factory)
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        task.add_done_callback(_close_when_connected)
+        asyncio.get_running_loop().call_later(ABANDONED_CONNECT_GRACE_SECONDS, task.cancel)
+        raise
 
 
 class RadioManager:
@@ -520,13 +557,20 @@ class RadioManager:
     def _set_connect_stage(self, stage: str) -> None:
         self.connect_stage = stage
 
+    def _attempt_timeout(self) -> float:
+        """Time limit for one attempt; waiting for a PIN does not eat into connecting."""
+        if self.connection_config.type == "ble" and platform.system() == "Darwin":
+            return CONNECT_TIMEOUT_SECONDS + FIND_TIMEOUT_SECONDS + PAIRING_TIMEOUT_SECONDS
+        return CONNECT_TIMEOUT_SECONDS
+
     async def _connect_with_timeout(self) -> bool:
         """Run ``connect()``. Returns False if ``abort_connect()`` stopped it."""
         self.connect_stage = "connecting"
+        timeout = self._attempt_timeout()
         task = asyncio.create_task(self.connect())
         self._connect_task = task
         try:
-            done, _ = await asyncio.wait({task}, timeout=CONNECT_TIMEOUT_SECONDS)
+            done, _ = await asyncio.wait({task}, timeout=timeout)
         finally:
             if not task.done():
                 task.cancel()
@@ -534,9 +578,7 @@ class RadioManager:
             self.connect_stage = None
 
         if not done:
-            raise TimeoutError(
-                f"The radio did not answer within {CONNECT_TIMEOUT_SECONDS:.0f} seconds."
-            )
+            raise TimeoutError(f"The radio did not answer within {timeout:.0f} seconds.")
         if task.cancelled():
             return False
         task.result()
@@ -554,7 +596,13 @@ class RadioManager:
         self.abort_connect()
         async with self._reconnect_lock:
             self._last_connected = False
-            await self.disconnect()
+            try:
+                await self.disconnect()
+            except Exception as exc:
+                # A radio that is already gone can fail to close; drop it anyway.
+                logger.warning("Failed to close the previous radio connection: %s", exc)
+                self._meshcore = None
+                self._reset_connected_runtime_state()
             self.connection_override = config
             self._connection_info = None
             self.last_connect_error = None
@@ -596,6 +644,7 @@ class RadioManager:
         """Stop automatic reconnect attempts and tear down any current transport."""
         self._connection_desired = False
         self._last_connected = False
+        self.abort_connect()
         await self.disconnect()
 
     def _reset_reconnect_error_broadcasts(self) -> None:
@@ -613,7 +662,8 @@ class RadioManager:
 
         broadcast_error("Reconnection failed", details)
 
-    async def _disable_meshcore_auto_reconnect(self, mc: MeshCore) -> None:
+    @staticmethod
+    async def _disable_meshcore_auto_reconnect(mc: MeshCore) -> None:
         """Disable library-managed reconnects so manual teardown fully releases transport."""
         connection_manager = getattr(mc, "connection_manager", None)
         if connection_manager is None:
@@ -685,7 +735,11 @@ class RadioManager:
         raise error
 
     async def _adopt_meshtacore(self, radio: MeshtacoreRadio, connection_info: str) -> None:
-        await radio.connect()
+        try:
+            await radio.connect()
+        except asyncio.CancelledError:
+            await radio.disconnect()
+            raise
         # The driver implements the part of the MeshCore interface the app uses.
         self._meshcore = cast(MeshCore, radio)
         self.firmware_kind_override = "meshtacore"
@@ -720,11 +774,13 @@ class RadioManager:
             port,
             settings.serial_baudrate,
         )
-        self._meshcore = await MeshCore.create_serial(
-            port=port,
-            baudrate=settings.serial_baudrate,
-            auto_reconnect=True,
-            max_reconnect_attempts=10,
+        self._meshcore = await create_or_discard(
+            MeshCore.create_serial(
+                port=port,
+                baudrate=settings.serial_baudrate,
+                auto_reconnect=True,
+                max_reconnect_attempts=10,
+            )
         )
         if config.protocol == "auto" and (self._meshcore is None or not self._meshcore.self_info):
             # No MeshCore answer: the node may speak the Meshtastic protocol.
@@ -751,11 +807,13 @@ class RadioManager:
         port = config.tcp_port
 
         logger.debug("Connecting to radio at %s:%d (TCP)", host, port)
-        self._meshcore = await MeshCore.create_tcp(
-            host=host,
-            port=port,
-            auto_reconnect=True,
-            max_reconnect_attempts=10,
+        self._meshcore = await create_or_discard(
+            MeshCore.create_tcp(
+                host=host,
+                port=port,
+                auto_reconnect=True,
+                max_reconnect_attempts=10,
+            )
         )
         self._connection_info = f"TCP: {host}:{port}"
         self._last_connected = True
@@ -775,11 +833,13 @@ class RadioManager:
             self._set_connect_stage("connecting")
 
         logger.debug("Connecting to radio at %s (BLE)", address)
-        self._meshcore = await MeshCore.create_ble(
-            address=address,
-            pin=pin,
-            auto_reconnect=True,
-            max_reconnect_attempts=15,
+        self._meshcore = await create_or_discard(
+            MeshCore.create_ble(
+                address=address,
+                pin=pin,
+                auto_reconnect=True,
+                max_reconnect_attempts=15,
+            )
         )
         self._connection_info = f"BLE: {address}"
         self._last_connected = True
@@ -852,7 +912,7 @@ class RadioManager:
                 # Try to connect (will auto-detect if no port specified)
                 if not await self._connect_with_timeout():
                     logger.info("Connection attempt abandoned")
-                    self.last_connect_error = "The attempt was replaced by a newer one."
+                    self.last_connect_error = "The connection attempt was stopped."
                     return False
 
                 if not self._connection_desired:
