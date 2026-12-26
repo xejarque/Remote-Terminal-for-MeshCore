@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { toast } from '../../components/ui/sonner';
 import { useLang } from '../i18n';
-import { BbsRooms, ROOM_TEXT_MAX } from './core/rooms';
+import { ROOM_TEXT_MAX } from './core/protocol';
+import { BbsRooms } from './core/rooms';
 import { useBbs, useBbsData, useBbsPages, useWrite } from './session';
 import { Btn, Loaded, Pager, Panel, Row, TextField, WritePanel, textBudget } from './ui';
 
