@@ -67,6 +67,7 @@ class MessageRepository:
         sender_key: str | None = None,
         transport_code: int | None = None,
         region: str | None = None,
+        from_network: bool = False,
     ) -> int | None:
         """Create a message, returning the ID or None if duplicate.
 
@@ -97,8 +98,9 @@ class MessageRepository:
                 """
                 INSERT OR IGNORE INTO messages (type, conversation_key, text, sender_timestamp,
                                                 received_at, paths, txt_type, signature, outgoing,
-                                                sender_name, sender_key, transport_code, region)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                                sender_name, sender_key, transport_code, region,
+                                                from_network)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     msg_type,
@@ -114,6 +116,7 @@ class MessageRepository:
                     normalized_sender_key,
                     transport_code,
                     region,
+                    from_network,
                 ),
             ) as cursor:
                 rowcount = cursor.rowcount
@@ -364,6 +367,7 @@ class MessageRepository:
         packet_id = None
         transport_code = None
         region = None
+        from_network = False
         if hasattr(row, "keys"):
             row_keys = row.keys()
             if "packet_id" in row_keys:
@@ -372,6 +376,8 @@ class MessageRepository:
                 transport_code = row["transport_code"]
             if "region" in row_keys:
                 region = row["region"]
+            if "from_network" in row_keys:
+                from_network = bool(row["from_network"])
 
         return Message(
             id=row["id"],
@@ -390,6 +396,7 @@ class MessageRepository:
             packet_id=packet_id,
             transport_code=transport_code,
             region=region,
+            from_network=from_network,
         )
 
     @staticmethod
@@ -620,6 +627,23 @@ class MessageRepository:
             return None
 
         return MessageRepository._row_to_message(row)
+
+    @staticmethod
+    async def get_last_own_sender_name() -> str | None:
+        """The name our latest channel message went out under."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT sender_name FROM messages WHERE type = 'CHAN' AND outgoing = 1 "
+                "AND sender_name IS NOT NULL AND from_network = 0 ORDER BY id DESC LIMIT 1"
+            ) as cursor:
+                row = await cursor.fetchone()
+        return row["sender_name"] if row else None
+
+    @staticmethod
+    async def clear_from_network(message_id: int) -> None:
+        """The radio has now heard a message first recovered from the network."""
+        async with db.tx() as conn:
+            await conn.execute("UPDATE messages SET from_network = 0 WHERE id = ?", (message_id,))
 
     @staticmethod
     async def delete_by_id(message_id: int) -> None:

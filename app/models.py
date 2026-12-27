@@ -448,6 +448,10 @@ class Message(BaseModel):
         default=None,
         description="Resolved region name for the transport code, if it matched a known region",
     )
+    from_network: bool = Field(
+        default=False,
+        description="Recovered from the network analyzer; this radio never received it",
+    )
 
 
 class MessagesAroundResponse(BaseModel):

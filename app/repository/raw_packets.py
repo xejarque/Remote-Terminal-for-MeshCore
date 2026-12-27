@@ -179,6 +179,16 @@ class RawPacketRepository:
         return (row["id"], bytes(row["data"]), row["timestamp"], row["message_id"])
 
     @staticmethod
+    async def get_data_for_message(message_id: int) -> list[bytes]:
+        """Return the raw bytes of every retained packet linked to a message."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT data FROM raw_packets WHERE message_id = ? ORDER BY id", (message_id,)
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [bytes(row["data"]) for row in rows]
+
+    @staticmethod
     async def prune_old_undecrypted(max_age_days: int) -> int:
         """Delete undecrypted packets older than max_age_days. Returns count deleted."""
         cutoff = int(time.time()) - (max_age_days * 86400)

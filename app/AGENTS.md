@@ -108,6 +108,23 @@ app/
 - Setup still includes handler registration, key export, time sync, contact/channel sync, and advertisement tasks. The message-poll task always starts: by default it runs as a low-frequency hourly audit, and `MESHCORE_ENABLE_MESSAGE_POLL_FALLBACK=true` switches it to aggressive 10-second polling. That audit checks both missed-radio-message drift and channel-slot cache drift; cache mismatches are logged, toasted, and the send-slot cache is reset.
 - Post-connect setup is timeout-bounded. If initial radio offload/setup hangs too long, the backend logs the failure and broadcasts an `error` toast telling the operator to reboot the radio and restart the server.
 
+## Network view
+
+`services/network/` answers "who else heard this packet". Two sources, merged by packet hash:
+
+- **Analyzer** (`corescope.py`): a CoreScope instance's public API. Off until `app_settings.network_view.enabled`. Fetched on demand, never stored. Observation lookups are batched (server limit 200 hashes).
+- **MQTT** (`fanout/network_subscriber.py`): a subscription on a `mqtt_community` config with `subscribe_enabled`. `observations.py` buffers everything in memory and persists only packets this instance heard, sent or looked up (`network_observations`, 7 days).
+
+Rules that are easy to break:
+
+- Hashes are compared **lowercase**; `calculate_packet_hash` returns uppercase.
+- `hashes.py` rebuilds channel and DM payloads byte for byte from stored messages, so an outgoing message nobody echoed can still be looked up. DMs need the exported private key, and each send attempt (0-3) has its own hash.
+- `backfill.py` stores recovered channel messages with `from_network`, without raw packet rows (they would skew RF statistics) and without WebSocket, bot, fanout or push dispatch.
+- An analyzer failure is reported in the response or raised as 502; it must never break ingest or sending, and never counts as a node being down (`alerts.py`).
+- `live.py` only listens while a client keeps renewing `POST /api/network/live/watch`.
+
+API: `/api/network/` `settings`, `status`, `packets/{hash}`, `raw-packets/{id}`, `messages/{id}`, `reach`, `channels/{key}/backfill`, `nodes/{pubkey}/coverage`, `nodes/{pubkey}/routes`, `live/watch`.
+
 ## Important Behaviors
 
 ### Multibyte routing

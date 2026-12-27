@@ -111,6 +111,13 @@ class PushManager:
             except Exception:
                 logger.debug("Push dispatch: failed to check channel mute state", exc_info=True)
 
+        await self._deliver(_build_payload(data))
+
+    async def send_notification(self, title: str, body: str, *, tag: str) -> None:
+        """Send a notification that is not about a message to all devices."""
+        await self._deliver(json.dumps({"title": title, "body": body, "tag": tag, "url_hash": ""}))
+
+    async def _deliver(self, payload: str) -> None:
         try:
             subs = await PushSubscriptionRepository.get_all()
         except Exception:
@@ -120,7 +127,6 @@ class PushManager:
         if not subs:
             return
 
-        payload = _build_payload(data)
         vapid_key = get_vapid_private_key()
         if not vapid_key:
             logger.debug("Push dispatch: no VAPID key configured, skipping")

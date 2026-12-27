@@ -28,6 +28,7 @@ from app.services.messages import (
     create_outgoing_direct_message,
     increment_ack_and_broadcast,
 )
+from app.services.network.hashes import track_message
 from app.ztc.channels import is_mt_channel_name, plan_safe_send_slot
 
 logger = logging.getLogger(__name__)
@@ -699,6 +700,7 @@ async def send_direct_message_to_contact(
                 status_code=422,
                 detail="Failed to store outgoing message - unexpected duplicate",
             )
+        await track_message(message)
     finally:
         if sender_timestamp is not None:
             await release_outgoing_sender_timestamp(
@@ -884,6 +886,7 @@ async def send_channel_message_to_channel(
                     status_code=422,
                     detail="Failed to store outgoing message - unexpected duplicate",
                 )
+            await track_message(outgoing_message)
 
             result = await send_channel_message_with_effective_scope(
                 mc=mc,
@@ -1029,6 +1032,7 @@ async def resend_channel_message_record(
                         status_code=422,
                         detail="Failed to store resent message - unexpected duplicate",
                     )
+                await track_message(new_message)
 
             result = await send_channel_message_with_effective_scope(
                 mc=mc,

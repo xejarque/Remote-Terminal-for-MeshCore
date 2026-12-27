@@ -46,6 +46,7 @@ async def test_db():
         settings,
     )
     from app.repository import fanout as fanout_repo
+    from app.repository import network as network_repo
 
     db = Database(":memory:")
     await db.connect()
@@ -59,6 +60,7 @@ async def test_db():
         fanout_repo,
         repeater_telemetry,
         contact_telemetry,
+        network_repo,
     ]
     originals = [(mod, mod.db) for mod in submodules]
 
