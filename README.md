@@ -1,6 +1,6 @@
 # RemoteTerm for MeshCore, ZephtaCore and Meshtacore
 
-> This is a fork of [RemoteTerm](https://github.com/jkingsman/Remote-Terminal-for-MeshCore) by Jack Kingsman. It works with any MeshCore companion and adds support for the [ZephtaCore](https://xejarque.github.io/ZephtaCore/) and [Meshtacore](https://xejarque.github.io/meshtacore-firmware/) firmwares. [Project website](https://xejarque.github.io/Remote-Terminal-for-MeshCore/) (Spanish).
+> This is a fork of [RemoteTerm](https://github.com/jkingsman/Remote-Terminal-for-MeshCore) by Jack Kingsman. It works with any MeshCore companion and adds support for the [ZephtaCore](https://xejarque.github.io/ZephtaCore/) and [Meshtacore](https://xejarque.github.io/meshtacore-firmware/) firmwares. It also shows [what the rest of the mesh heard](docs/network-view.md). [Project website](https://xejarque.github.io/Remote-Terminal-for-MeshCore/) (Spanish).
 
 
 Backend server + browser interface for MeshCore mesh radio networks, providing a rich, web-based power-user management and messaging system through a companion radio.
@@ -19,12 +19,21 @@ Connect your radio over Serial, TCP, or BLE, and then you can:
 
 ## What this fork adds
 
+![A sent message spreading across the mesh, replayed on a map](landing/img/replay.webp)
+
 | | Original | This fork |
 |---|---|---|
 | Channels and contacts on the radio | Moved to the app; the radio's channels are cleared | Left where they are, so the phone app keeps working (`MESHCORE_KEEP_RADIO_STATE=true`) |
 | ZephtaCore companion | Treated as plain MeshCore | Meshtastic channels (`#mt-*`) and contacts are protected and marked MT |
 | Meshtacore nodes | No | Native connection over serial, TCP (port 4403) or BLE |
 | Filter by network | No | MeshCore, Meshtastic or all |
+| Who else heard a packet | No | Observers, routes on a map, replay and hop graph |
+| Reach of what you send | Echoes your radio hears | Also how many network observers heard it, and how far it went |
+| Messages the radio missed | Lost | Recovered from the network analyzer and decrypted on your server |
+| Repeater coverage and common routes | No | Who it hears, who hears it, and the usual routes to a contact |
+| Silent node alerts | No | Apprise and Web Push when the network stops hearing a node |
+| Mesh-wide live traffic | No | A layer on the node map |
+| Choosing the radio | Environment variables and a restart | From the web: USB, Bluetooth or network |
 | Firmware settings | No | Console, current values and Meshtastic channels |
 | Node backups | No | Export, compare and restore the parts you pick (ZephtaCore) |
 | BBS over radio | No | Boards, mail, wall, room and games |
@@ -32,7 +41,9 @@ Connect your radio over Serial, TCP, or BLE, and then you can:
 | Giphy links | Text | Shown as GIFs; the browser asks Giphy for them, and you can turn it off |
 | Mentions | By hand | Suggested as you type `@` |
 
-Tested on real hardware only with a ZephtaCore companion (T1000-E) over USB. Meshtacore, the BBS and remote administration have been tested with simulated radios. Details: [docs/firmwares.md](docs/firmwares.md) (Spanish).
+The network view is off until you enable it in Settings; it needs a CoreScope analyzer or read access to a community MQTT broker. Details: [docs/network-view.md](docs/network-view.md) (Spanish).
+
+Tested on real hardware only with a ZephtaCore companion (T1000-E) over USB and Bluetooth. Meshtacore, the BBS and remote administration have been tested with simulated radios. The network view has been tried against a real analyzer, but not yet for messages sent from a radio or with a real MQTT subscription. Details: [docs/firmwares.md](docs/firmwares.md) (Spanish).
 
 For advanced setup and troubleshooting see [README_ADVANCED.md](README_ADVANCED.md). If you plan to contribute, read [CONTRIBUTING.md](CONTRIBUTING.md).
 

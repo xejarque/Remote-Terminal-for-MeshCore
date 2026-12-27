@@ -68,7 +68,9 @@ See what the rest of the mesh heard: who received a packet and by which route, h
 - **Analyzer** (Settings > Network View): any [CoreScope](https://github.com/Kpa-clawbot/CoreScope) instance; the default is the Catalan community's. No credentials, and it has history. While it is on, the messages you send are looked up automatically as they appear on screen (direct messages included), as is any packet you open, which tells whoever runs the analyzer which packets interest you.
 - **MQTT** (Community MQTT integration > Receive network observations): live only, from the moment you connect. The account you publish with is often write-only, so you may need separate read credentials from the broker's operator.
 
-Recovered channel messages are decrypted locally (channel keys are never sent) and marked as coming from the network. They do not trigger bots, integrations or notifications.
+Recovered channel messages are decrypted locally (channel keys are never sent) and marked as coming from the network. They do not trigger bots, integrations or notifications, unless the radio's own copy arrives within five minutes.
+
+The full guide is in [docs/network-view.md](docs/network-view.md) (Spanish).
 
 ## Contact Loading Issues
 
