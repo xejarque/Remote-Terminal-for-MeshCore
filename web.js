@@ -11,6 +11,11 @@ $("tema").onclick = () => {
 
 const PIES = {
   chat: ["Los canales de las dos redes en la misma lista. Los de Meshtastic llevan la marca MT.", "Un canal Meshtastic abierto en RemoteTerm, con el filtro por red y los canales a la izquierda"],
+  reach: ["La antena dice cuántos observadores oyeron lo que envías; al pulsarla se ve todo. Lo que tu radio no oyó llega marcado «from network».", "Un canal con el alcance de cada mensaje enviado y dos mensajes recuperados de la red"],
+  replay: ["Replay: un mensaje saliendo de tu estación y llegando a nueve observadores.", "Animación sobre el mapa de un paquete que se propaga por los repetidores"],
+  hops: ["El árbol de saltos: por qué repetidores pasó y dónde se ramificó.", "Grafo de saltos desde la estación propia hasta cada observador"],
+  coverage: ["Un repetidor visto por toda la red: a quién oye, quién le oye, con qué señal y a qué distancia.", "Tabla de cobertura de un repetidor, con su mapa de enlaces"],
+  live: ["Tráfico de la red en directo sobre el mapa de nodos.", "Animación del mapa de nodos con paquetes moviéndose entre repetidores"],
   raw: ["Cada paquete que oye la radio, con su camino y su señal. A la derecha, qué se está moviendo.", "Lista de paquetes en directo con estadísticas de tráfico"],
   map: ["Los nodos que has oído, por antigüedad. El borde blanco marca los repetidores.", "Mapa con relieve y los nodos oídos"],
   visualizer: ["La malla en movimiento: quién habla con quién y qué tipo de paquete viaja.", "Grafo de nodos y enlaces con paquetes en tránsito"],
