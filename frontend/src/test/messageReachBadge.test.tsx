@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MessageReachBadge } from '../components/MessageReachBadge';
@@ -7,6 +7,15 @@ import type { Message, MessageReach } from '../types';
 
 const mocks = vi.hoisted(() => ({ getNetworkStatus: vi.fn(), getNetworkReach: vi.fn() }));
 vi.mock('../api', () => ({ api: mocks }));
+vi.mock('../components/network/NetworkPacketButton', () => ({
+  NetworkPacketDialog: ({ messageId, note }: { messageId: number; note?: string }) => (
+    <div role="dialog">
+      message {messageId}. {note}
+    </div>
+  ),
+}));
+
+const HEARD = /Heard by 3 network observers, up to 4 hops/;
 
 const NOW = new Date('2026-01-10T12:00:00Z');
 const nowSec = NOW.getTime() / 1000;
@@ -79,7 +88,8 @@ describe('MessageReachBadge', () => {
     );
     await advance(1);
 
-    expect(screen.getAllByText('heard by 3 observers · 4 hops')).toHaveLength(2);
+    const marks = screen.getAllByRole('button', { name: HEARD });
+    expect(marks.map((mark) => mark.textContent)).toEqual(['3', '3']);
     await advance(1000);
     expect(mocks.getNetworkReach.mock.calls).toEqual([[[a.id, b.id]]]);
   });
@@ -122,17 +132,33 @@ describe('MessageReachBadge', () => {
     answerWith(reach({ nearest_to_recipient_km: 2.5 }));
     render(<MessageReachBadge message={message({ type: 'PRIV' })} />);
     await advance(1);
-    const title = screen.getByText(/heard by 3 observers/).title;
-    expect(title).toContain('up to 4 hops');
+    const { title } = screen.getByRole('button', { name: HEARD });
+    expect(title).toContain('No ACK yet');
     expect(title).toMatch(/2[.,]5km from the recipient/);
+  });
+
+  it('opens the full information when pressed, with what only it knows', async () => {
+    answerWith(reach({ nearest_to_recipient_km: 2.5 }));
+    const dm = message({ type: 'PRIV' });
+    render(<MessageReachBadge message={dm} />);
+    await advance(1);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: HEARD }));
+      await vi.dynamicImportSettled();
+    });
+
+    expect(screen.getByRole('dialog').textContent).toContain(`message ${dm.id}. No ACK yet`);
   });
 
   it('does not present missing observations as a failed delivery', async () => {
     answerWith(reach({ observer_count: 0, max_hops: 0 }));
     render(<MessageReachBadge message={message({ type: 'PRIV' })} />);
     await advance(1);
-    const badge = screen.getByText('no observer reports');
-    expect(badge.title).toContain('may still have arrived');
+    const mark = screen.getByRole('button', { name: /No observer has reported/ });
+    expect(mark.title).toContain('may still have arrived');
+    expect(mark.textContent).toBe('');
     expect(document.body.innerHTML).not.toMatch(/not delivered/i);
   });
 

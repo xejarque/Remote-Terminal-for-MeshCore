@@ -20,6 +20,8 @@ interface NetworkPacketDialogProps extends NetworkPacketSource {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   container?: HTMLElement | null;
+  /** Something the caller knows about this message that the network does not */
+  note?: string;
 }
 
 export function NetworkPacketDialog({
@@ -28,6 +30,7 @@ export function NetworkPacketDialog({
   messageId,
   packetId,
   container,
+  note,
 }: NetworkPacketDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -38,6 +41,7 @@ export function NetworkPacketDialog({
         <DialogHeader className="border-b border-border px-5 py-3">
           <DialogTitle>Network View</DialogTitle>
           <DialogDescription>Who else on the mesh heard this packet, and how.</DialogDescription>
+          {note && <p className="text-sm text-warning">{note}</p>}
         </DialogHeader>
         <Suspense
           fallback={<div className="p-6 text-center text-sm text-muted-foreground">Loading...</div>}

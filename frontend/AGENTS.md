@@ -562,5 +562,5 @@ This is intentional. In the sidebar, unread direct messages for actual contact c
 UI for what the rest of the mesh heard (backend: `app/services/network/`). Everything stays hidden unless `isNetworkAvailable()` (`stores/networkStore.ts`) is true, except its settings section.
 
 - `components/network/`: per-packet panel (observers, map, replay, hop graph), opened from `PathModal`, `RawPacketDetailModal` and the "from network" badge. Tree and route helpers in `utils/networkPaths.ts`.
-- `MessageReachBadge.tsx` + `hooks/useMessageReach.ts`: batched reach of sent messages, bounded polling.
+- `MessageReachBadge.tsx` + `hooks/useMessageReach.ts`: batched reach of sent messages, bounded polling. Shown as a compact antenna mark with the observer count that opens the network view; what the view cannot know (no ACK, distance to the recipient) is passed to it as `note`.
 - `ChannelBackfillSection.tsx`, `CommonRoutesSection.tsx`, `repeater/RepeaterNetworkCoveragePane.tsx`, `settings/SettingsNetworkSection.tsx`; the live traffic toggle is in `MapView.tsx`.
