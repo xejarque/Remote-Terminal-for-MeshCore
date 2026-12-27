@@ -48,6 +48,13 @@ import type {
   StatisticsResponse,
   TraceResponse,
   UnreadCounts,
+  BackfillResult,
+  CommonRoutes,
+  NetworkPacket,
+  NetworkSettings,
+  NetworkStatus,
+  NodeCoverage,
+  ReachResponse,
 } from './types';
 
 const API_BASE = './api';
@@ -307,6 +314,34 @@ export const api = {
     ),
 
   // Packets
+  // Network view
+  getNetworkSettings: () => fetchJson<NetworkSettings>('/network/settings'),
+  updateNetworkSettings: (update: Partial<NetworkSettings>) =>
+    fetchJson<NetworkSettings>('/network/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(update),
+    }),
+  getNetworkStatus: () => fetchJson<NetworkStatus>('/network/status'),
+  getNetworkForMessage: (messageId: number) =>
+    fetchJson<NetworkPacket>(`/network/messages/${messageId}`),
+  getNetworkForRawPacket: (packetId: number) =>
+    fetchJson<NetworkPacket>(`/network/raw-packets/${packetId}`),
+  getNetworkReach: (messageIds: number[]) =>
+    fetchJson<ReachResponse>('/network/reach', {
+      method: 'POST',
+      body: JSON.stringify({ message_ids: messageIds }),
+    }),
+  backfillChannel: (channelKey: string, hours: number) =>
+    fetchJson<BackfillResult>(`/network/channels/${channelKey}/backfill`, {
+      method: 'POST',
+      body: JSON.stringify({ hours }),
+    }),
+  getNodeCoverage: (publicKey: string) =>
+    fetchJson<NodeCoverage>(`/network/nodes/${publicKey}/coverage`),
+  getCommonRoutes: (publicKey: string) =>
+    fetchJson<CommonRoutes>(`/network/nodes/${publicKey}/routes`),
+  watchNetworkTraffic: () => fetch(`${API_BASE}/network/live/watch`, { method: 'POST' }),
+
   getPacket: (packetId: number) => fetchJson<RawPacket>(`/packets/${packetId}`),
   getUndecryptedPacketCount: () => fetchJson<{ count: number }>('/packets/undecrypted/count'),
   decryptHistoricalPackets: (params: {

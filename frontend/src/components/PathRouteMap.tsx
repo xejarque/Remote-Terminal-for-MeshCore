@@ -23,10 +23,10 @@ const HOP_COLORS = [
   '#64748b', // Hop 8: slate
 ];
 
-const SENDER_COLOR = '#3b82f6'; // blue
-const RECEIVER_COLOR = '#8b5cf6'; // violet
+export const SENDER_COLOR = '#3b82f6'; // blue
+export const RECEIVER_COLOR = '#8b5cf6'; // violet
 
-function makeIcon(label: string, color: string): L.DivIcon {
+export function makeIcon(label: string, color: string): L.DivIcon {
   return L.divIcon({
     className: '',
     iconSize: [24, 24],
@@ -42,7 +42,7 @@ function makeIcon(label: string, color: string): L.DivIcon {
   });
 }
 
-function getHopColor(hopIndex: number): string {
+export function getHopColor(hopIndex: number): string {
   return HOP_COLORS[hopIndex % HOP_COLORS.length];
 }
 
@@ -66,7 +66,7 @@ function collectPoints(resolved: ResolvedPath): [number, number][] {
 }
 
 /** Fit map bounds once on mount, then let the user pan/zoom freely */
-function RouteMapBounds({ points }: { points: [number, number][] }) {
+export function RouteMapBounds({ points }: { points: [number, number][] }) {
   const map = useMap();
   const fitted = useRef(false);
 

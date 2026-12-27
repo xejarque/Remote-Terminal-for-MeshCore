@@ -23,6 +23,8 @@ interface ContactRoutingOverrideModalProps {
   open: boolean;
   onClose: () => void;
   contact: Contact;
+  /** Route to start from instead of the current override. Nothing is saved until confirmed. */
+  initialRoute?: string;
   onSaved: (message: string) => void;
   onError: (message: string) => void;
 }
@@ -31,6 +33,7 @@ export function ContactRoutingOverrideModal({
   open,
   onClose,
   contact,
+  initialRoute,
   onSaved,
   onError,
 }: ContactRoutingOverrideModalProps) {
@@ -42,9 +45,9 @@ export function ContactRoutingOverrideModal({
     if (!open) {
       return;
     }
-    setRoute(formatRoutingOverrideInput(contact));
+    setRoute(initialRoute ?? formatRoutingOverrideInput(contact));
     setError(null);
-  }, [contact, open]);
+  }, [contact, initialRoute, open]);
 
   const learnedRouteSummary = useMemo(() => formatLearnedRouteSummary(contact), [contact]);
   const forcedRouteSummary = useMemo(() => formatForcedRouteSummary(contact), [contact]);

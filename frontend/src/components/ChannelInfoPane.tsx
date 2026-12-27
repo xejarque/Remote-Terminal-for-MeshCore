@@ -5,6 +5,8 @@ import { api } from '../api';
 import { formatTime } from '../utils/messageParser';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { useEntranceSettled } from '../hooks/useEntranceSettled';
+import { useNetworkStatus } from '../stores/networkStore';
+import { ChannelBackfillSection } from './ChannelBackfillSection';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet';
 import { toast } from './ui/sonner';
 import type { Channel, ChannelDetail, PathHashWidthStats } from '../types';
@@ -14,6 +16,8 @@ interface ChannelInfoPaneProps {
   onClose: () => void;
   channels: Channel[];
   onToggleFavorite: (type: 'channel' | 'contact', id: string) => void;
+  /** Called after missed messages were recovered into the database. */
+  onMessagesRecovered?: () => void;
 }
 
 export function ChannelInfoPane({
@@ -21,10 +25,12 @@ export function ChannelInfoPane({
   onClose,
   channels,
   onToggleFavorite,
+  onMessagesRecovered,
 }: ChannelInfoPaneProps) {
   const [detail, setDetail] = useState<ChannelDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [showKey, setShowKey] = useState(false);
+  const networkStatus = useNetworkStatus();
 
   // Get live channel data from channels array (real-time via WS)
   const liveChannel = channelKey ? (channels.find((c) => c.key === channelKey) ?? null) : null;
@@ -140,6 +146,14 @@ export function ChannelInfoPane({
                 )}
               </button>
             </div>
+
+            {networkStatus?.enabled && (
+              <ChannelBackfillSection
+                key={channel.key}
+                channelKey={channel.key}
+                onRecovered={onMessagesRecovered}
+              />
+            )}
 
             {/* Message Activity */}
             {detail && detail.message_counts.all_time > 0 && (

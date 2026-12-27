@@ -2,6 +2,7 @@ import { useState, lazy, Suspense } from 'react';
 import type { Contact, RadioConfig, MessagePath } from '../types';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { Button } from './ui/button';
+import { NetworkPacketButton } from './network/NetworkPacketButton';
 import {
   resolvePath,
   parsePathHops,
@@ -76,7 +77,9 @@ export function PathModal({
               : 'Message Status'}
           </DialogTitle>
           <DialogDescription>
-            {!hasPaths ? (
+            {!hasPaths && !isOutgoingChan ? (
+              <>No route information has been heard for this message yet.</>
+            ) : !hasPaths ? (
               <>No echoes heard yet. Echoes appear when repeaters re-broadcast your message.</>
             ) : hasSinglePath ? (
               <>
@@ -219,6 +222,7 @@ export function PathModal({
         )}
 
         <div className="flex flex-col gap-2 pt-2">
+          {messageId !== undefined && <NetworkPacketButton messageId={messageId} />}
           {hasResendActions && (
             <div className="flex gap-2">
               {isResendable && (

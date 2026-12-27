@@ -26,6 +26,8 @@ import { ActionsPane } from './repeater/RepeaterActionsPane';
 import { ConsolePane } from './repeater/RepeaterConsolePane';
 import { RemoteZephtaCorePanel } from '../firmware/RemoteZephtaCorePanel';
 import { TelemetryHistoryPane } from './repeater/RepeaterTelemetryHistoryPane';
+import { NetworkCoveragePane } from './repeater/RepeaterNetworkCoveragePane';
+import { useNetworkStatus } from '../stores/networkStore';
 import { ContactPathDiscoveryModal } from './ContactPathDiscoveryModal';
 
 // Re-export for backwards compatibility (used by repeaterFormatters.test.ts)
@@ -74,6 +76,7 @@ export function RepeaterDashboard({
   autoLoginAndLoadAll,
   onAutoLoginConsumed,
 }: RepeaterDashboardProps) {
+  const networkStatus = useNetworkStatus();
   const [pathDiscoveryOpen, setPathDiscoveryOpen] = useState(false);
   const contact = contacts.find((c) => c.public_key === conversation.id) ?? null;
   const hasAdvertLocation = isValidLocation(contact?.lat ?? null, contact?.lon ?? null);
@@ -425,6 +428,15 @@ export function RepeaterDashboard({
               onToggleTrackedTelemetry={onToggleTrackedTelemetry}
             />
           </div>
+        )}
+        {/* Comes from the analyzer, so it works without logging in */}
+        {networkStatus?.enabled && (
+          <NetworkCoveragePane
+            key={conversation.id}
+            publicKey={conversation.id}
+            contact={contact}
+            className="mt-4"
+          />
         )}
       </div>
     </div>

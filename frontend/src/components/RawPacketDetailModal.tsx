@@ -10,6 +10,7 @@ import {
 } from '../utils/rawPacketInspector';
 import { toast } from './ui/sonner';
 import { Button } from './ui/button';
+import { NetworkPacketButton } from './network/NetworkPacketButton';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 
 interface RawPacketDetailModalProps {
@@ -796,11 +797,18 @@ export function RawPacketInspectorDialog({
   let body: ReactNode;
   if (source.kind === 'packet') {
     body = (
-      <RawPacketInspectionPanel
-        packet={source.packet}
-        channels={channels}
-        signalOverride={signalOverride}
-      />
+      <>
+        <NetworkPacketButton
+          packetId={source.packet.id}
+          container={container}
+          className="mx-3 mt-3 shrink-0 sm:self-start"
+        />
+        <RawPacketInspectionPanel
+          packet={source.packet}
+          channels={channels}
+          signalOverride={signalOverride}
+        />
+      </>
     );
   } else if (source.kind === 'paste') {
     body = (

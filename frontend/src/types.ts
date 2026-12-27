@@ -389,6 +389,8 @@ export interface Message {
   transport_code?: number | null;
   /** Resolved region name for the transport code, if it matched a known region. */
   region?: string | null;
+  /** Recovered from the network analyzer; this radio never received it. */
+  from_network?: boolean;
 }
 
 export interface MessagesAroundResponse {
@@ -789,4 +791,125 @@ export interface StatisticsResponse {
   region_scope_24h: RegionScopeStats;
   packets_per_hour_72h: PacketsPerHourBucket[];
   noise_floor_24h: NoiseFloorHistoryStats;
+}
+
+// --- Network view (analyzer / MQTT observations) ---
+
+export interface NetworkAlert {
+  public_key: string;
+  hours: number;
+}
+
+export interface NetworkSettings {
+  enabled: boolean;
+  analyzer_url: string;
+  alerts: NetworkAlert[];
+}
+
+export interface NetworkStatus {
+  enabled: boolean;
+  analyzer_url: string;
+  /** null when the analyzer is disabled */
+  analyzer_reachable: boolean | null;
+  mqtt_sources: { name: string; connected: boolean; received: number; error: string | null }[];
+}
+
+export interface NetworkNode {
+  prefix: string;
+  public_key: string | null;
+  name: string | null;
+  lat: number | null;
+  lon: number | null;
+  ambiguous: boolean;
+}
+
+export interface NetworkObservation {
+  observer_id: string;
+  observer_name: string | null;
+  iata: string | null;
+  snr: number | null;
+  rssi: number | null;
+  /** Unix seconds, fractional */
+  heard_at: number;
+  /** Seconds after the first observation */
+  delay: number;
+  hops: NetworkNode[];
+  observer: NetworkNode | null;
+  source: 'analyzer' | 'mqtt';
+}
+
+/** Observations are sorted by heard_at. */
+export interface NetworkPacket {
+  hash: string | null;
+  found: boolean;
+  observations: NetworkObservation[];
+  observer_count: number;
+  max_hops: number;
+  first_heard_at: number | null;
+  origin: NetworkNode | null;
+  analyzer_url: string | null;
+  analyzer_map_url: string | null;
+  sources: string[];
+  error: string | null;
+  unavailable_reason: string | null;
+}
+
+export interface MessageReach {
+  message_id: number;
+  available: boolean;
+  reason: string | null;
+  observer_count: number;
+  observation_count: number;
+  max_hops: number;
+  nearest_to_recipient_km: number | null;
+}
+
+export interface ReachResponse {
+  results: MessageReach[];
+  error: string | null;
+}
+
+export interface BackfillResult {
+  scanned: number;
+  matched: number;
+  added: number;
+  truncated: boolean;
+}
+
+export interface CoverageLink {
+  node: NetworkNode;
+  we_hear: number;
+  they_hear: number;
+  bidirectional: boolean;
+  avg_snr: number | null;
+  distance_km: number | null;
+  last_seen: string | null;
+}
+
+export interface NodeCoverage {
+  found: boolean;
+  window_days: number | null;
+  neighbor_degree: number | null;
+  bidirectional_links: number | null;
+  direct_observers: number | null;
+  relay_count_24h: number | null;
+  last_heard: string | null;
+  links: CoverageLink[];
+}
+
+export interface CommonRoute {
+  hops: NetworkNode[];
+  count: number;
+  last_seen: string | null;
+}
+
+export interface CommonRoutes {
+  total: number;
+  routes: CommonRoute[];
+}
+
+export interface LiveNetworkPacket {
+  hash: string;
+  /** [lat, lon] pairs in travel order */
+  points: [number, number][];
 }

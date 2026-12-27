@@ -27,7 +27,9 @@ import { usePathHopWidth } from '../contexts/PathHopWidthContext';
 import { formatHopCounts, formatPathHopWidths, type SenderInfo } from '../utils/pathUtils';
 import { getDirectContactRoute } from '../utils/pathUtils';
 import { ContactAvatar } from './ContactAvatar';
+import { FromNetworkBadge, MessageReachBadge } from './MessageReachBadge';
 import { PathModal } from './PathModal';
+import { NetworkStatusMark } from './network/NetworkStatusMark';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
 import { toast } from './ui/sonner';
 import { handleKeyboardActivate } from '../utils/a11y';
@@ -1313,6 +1315,9 @@ export function MessageList({
                           />
                         )}
                         {msg.region && <RegionBadge region={msg.region} />}
+                        {msg.from_network && !msg.paths?.length && (
+                          <FromNetworkBadge messageId={msg.id} />
+                        )}
                       </div>
                     )}
                     <div className="break-words whitespace-pre-wrap">
@@ -1348,6 +1353,9 @@ export function MessageList({
                             />
                           )}
                           {msg.region && <RegionBadge region={msg.region} />}
+                          {msg.from_network && !msg.paths?.length && (
+                            <FromNetworkBadge messageId={msg.id} />
+                          )}
                         </>
                       )}
                       {msg.outgoing &&
@@ -1372,7 +1380,19 @@ export function MessageList({
                               aria-label={`Acknowledged, ${msg.acked} echo${msg.acked !== 1 ? 's' : ''} — view paths`}
                             >{` ✓${msg.acked > 1 ? msg.acked : ''}`}</span>
                           ) : (
-                            <span className="text-muted-foreground">{` ✓${msg.acked > 1 ? msg.acked : ''}`}</span>
+                            <NetworkStatusMark
+                              onOpen={() =>
+                                setSelectedPath({
+                                  paths: [],
+                                  senderInfo: selfSenderInfo,
+                                  messageId: msg.id,
+                                  packetId: msg.packet_id,
+                                  isOutgoingChan: msg.type === 'CHAN' && !!onResendChannelMessage,
+                                })
+                              }
+                            >
+                              {` ✓${msg.acked > 1 ? msg.acked : ''}`}
+                            </NetworkStatusMark>
                           )
                         ) : onResendChannelMessage && msg.type === 'CHAN' ? (
                           <span
@@ -1397,11 +1417,23 @@ export function MessageList({
                             ?
                           </span>
                         ) : (
-                          <span className="text-muted-foreground" title="No repeats heard yet">
+                          <NetworkStatusMark
+                            title="No repeats heard yet"
+                            onOpen={() =>
+                              setSelectedPath({
+                                paths: [],
+                                senderInfo: selfSenderInfo,
+                                messageId: msg.id,
+                                packetId: msg.packet_id,
+                                isOutgoingChan: msg.type === 'CHAN' && !!onResendChannelMessage,
+                              })
+                            }
+                          >
                             {' '}
                             ?
-                          </span>
+                          </NetworkStatusMark>
                         ))}
+                      {msg.outgoing && <MessageReachBadge message={msg} />}
                     </div>
                   </div>
                 </div>
