@@ -22,6 +22,7 @@ WsEventType = Literal[
     "channel_deleted",
     "raw_packet",
     "message_acked",
+    "network_packet",
     "error",
     "success",
 ]
@@ -47,6 +48,11 @@ class MessageAckedPayload(TypedDict):
     packet_id: NotRequired[int | None]
 
 
+class NetworkPacketPayload(TypedDict):
+    hash: str
+    points: list[list[float]]
+
+
 class ToastPayload(TypedDict):
     message: str
     details: NotRequired[str]
@@ -62,6 +68,7 @@ _PAYLOAD_ADAPTERS: dict[WsEventType, TypeAdapter[Any]] = {
     "channel_deleted": TypeAdapter(ChannelDeletedPayload),
     "raw_packet": TypeAdapter(RawPacketBroadcast),
     "message_acked": TypeAdapter(MessageAckedPayload),
+    "network_packet": TypeAdapter(NetworkPacketPayload),
     "error": TypeAdapter(ToastPayload),
     "success": TypeAdapter(ToastPayload),
 }

@@ -556,3 +556,11 @@ This is intentional. In the sidebar, unread direct messages for actual contact c
 2. If URL/hash behavior changes, update `utils/urlHash.ts` tests.
 3. If read/unread semantics change, update `useUnreadCounts` tests.
 4. Keep this file concise; prefer source links over speculative detail.
+
+## Network view
+
+UI for what the rest of the mesh heard (backend: `app/services/network/`). Everything stays hidden unless `isNetworkAvailable()` (`stores/networkStore.ts`) is true, except its settings section.
+
+- `components/network/`: per-packet panel (observers, map, replay, hop graph), opened from `PathModal`, `RawPacketDetailModal` and the "from network" badge. Tree and route helpers in `utils/networkPaths.ts`.
+- `MessageReachBadge.tsx` + `hooks/useMessageReach.ts`: batched reach of sent messages, bounded polling.
+- `ChannelBackfillSection.tsx`, `CommonRoutesSection.tsx`, `repeater/RepeaterNetworkCoveragePane.tsx`, `settings/SettingsNetworkSection.tsx`; the live traffic toggle is in `MapView.tsx`.

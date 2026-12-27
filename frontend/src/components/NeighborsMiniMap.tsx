@@ -21,7 +21,8 @@ interface Neighbor {
   lon: number | null;
   name: string | null;
   pubkey_prefix: string;
-  snr: number;
+  /** Null when unknown */
+  snr: number | null;
 }
 
 interface Props {
@@ -102,7 +103,14 @@ export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: P
             radius={6}
             pathOptions={{
               color: '#000',
-              fillColor: n.snr >= 6 ? '#22c55e' : n.snr >= 0 ? '#eab308' : '#ef4444',
+              fillColor:
+                n.snr === null
+                  ? '#64748b'
+                  : n.snr >= 6
+                    ? '#22c55e'
+                    : n.snr >= 0
+                      ? '#eab308'
+                      : '#ef4444',
               fillOpacity: 0.8,
               weight: 1,
             }}

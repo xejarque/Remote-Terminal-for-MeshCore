@@ -1,5 +1,14 @@
 import { useEffect, useRef, useCallback } from 'react';
-import type { Channel, HealthStatus, Contact, Message, MessagePath, RawPacket } from './types';
+import type {
+  Channel,
+  HealthStatus,
+  Contact,
+  LiveNetworkPacket,
+  Message,
+  MessagePath,
+  RawPacket,
+} from './types';
+import { publishNetworkPacket } from './stores/networkStore';
 import { parseWsEvent } from './wsEvents';
 import { publishBbsLine, type BbsLine } from './firmware/bbs/bus';
 
@@ -154,6 +163,9 @@ export function useWebSocket(options: UseWebSocketOptions) {
             break;
           case 'bbs_line':
             publishBbsLine(msg.data as BbsLine);
+            break;
+          case 'network_packet':
+            publishNetworkPacket(msg.data as LiveNetworkPacket);
             break;
           case 'pong':
             // Heartbeat response, ignore

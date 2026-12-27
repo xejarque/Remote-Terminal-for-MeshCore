@@ -12,6 +12,7 @@ import {
 import type { LatLngBoundsExpression, CircleMarker as LeafletCircleMarker } from 'leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { api } from '../api';
 import type { Contact, RadioConfig } from '../types';
 import { formatTime } from '../utils/messageParser';
 import { isValidLocation } from '../utils/pathUtils';
@@ -23,6 +24,11 @@ import {
   dedupeConsecutive,
 } from '../utils/visualizerUtils';
 import { getRawPacketObservationKey } from '../utils/rawPacketIdentity';
+import {
+  isNetworkAvailable,
+  subscribeNetworkPackets,
+  useNetworkStatus,
+} from '../stores/networkStore';
 import { useRawPackets } from '../stores/rawPacketStore';
 import { MtBadge, NetworkFilterControl } from '../firmware/NetworkControls';
 import { contactNetwork, useNetworkFilter } from '../firmware/network';
@@ -225,6 +231,10 @@ const PARTICLE_RADIUS = 8;
 const PARTICLE_TAIL_WIDTH = 5;
 const MAX_MAP_PARTICLES = 200;
 
+// Traffic reported by the network, as opposed to heard by our own radio
+const NETWORK_PARTICLE_COLOR = '#ff2d95';
+const NETWORK_WATCH_RENEW_MS = 30_000;
+
 // --- Helpers ---
 
 function getMarkerColor(lastSeen: number | null | undefined): string {
@@ -379,7 +389,14 @@ function MapBoundsHandler({
 
 // --- Canvas particle overlay ---
 
-function ParticleOverlay({ particles }: { particles: MapParticle[] }) {
+function ParticleOverlay({
+  particles,
+  hollow = false,
+}: {
+  particles: MapParticle[];
+  /** Draw thin tails and rings instead of glowing dots. */
+  hollow?: boolean;
+}) {
   const map = useMap();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const animRef = useRef<number>(0);
@@ -486,7 +503,7 @@ function ParticleOverlay({ particles }: { particles: MapParticle[] }) {
           ctx.lineTo(pt.x, pt.y);
         }
         ctx.strokeStyle = grad;
-        ctx.lineWidth = PARTICLE_TAIL_WIDTH;
+        ctx.lineWidth = hollow ? 2 : PARTICLE_TAIL_WIDTH;
         ctx.lineCap = 'round';
         ctx.stroke();
 
@@ -495,6 +512,13 @@ function ParticleOverlay({ particles }: { particles: MapParticle[] }) {
         const alpha = Math.round(fade * 230)
           .toString(16)
           .padStart(2, '0');
+        if (hollow) {
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, PARTICLE_RADIUS * 0.6, 0, Math.PI * 2);
+          ctx.strokeStyle = particle.color + alpha;
+          ctx.stroke();
+          continue;
+        }
         // Outer glow
         ctx.beginPath();
         ctx.arc(head.x, head.y, PARTICLE_RADIUS + 4, 0, Math.PI * 2);
@@ -525,7 +549,7 @@ function ParticleOverlay({ particles }: { particles: MapParticle[] }) {
 
     animRef.current = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(animRef.current);
-  }, [map, particles]);
+  }, [map, particles, hollow]);
 
   // Redraw on map move/zoom
   useEffect(() => {
@@ -539,6 +563,44 @@ function ParticleOverlay({ particles }: { particles: MapParticle[] }) {
   }, [map]);
 
   return null;
+}
+
+/** Animates mesh-wide traffic for as long as it is mounted. */
+function NetworkTrafficLayer() {
+  const [particles, setParticles] = useState<MapParticle[]>([]);
+  const nextIdRef = useRef(0);
+
+  useEffect(() => {
+    // The backend stops the feed by itself unless the request is renewed
+    const watch = () => {
+      api.watchNetworkTraffic().catch((err) => console.debug('Network traffic watch failed:', err));
+    };
+    watch();
+    const watchTimer = setInterval(watch, NETWORK_WATCH_RENEW_MS);
+
+    const isAlive = (p: MapParticle) => Date.now() - p.startedAt < PARTICLE_LIFETIME_MS;
+    const pruneTimer = setInterval(
+      () => setParticles((prev) => (prev.every(isAlive) ? prev : prev.filter(isAlive))),
+      1000
+    );
+    const unsubscribe = subscribeNetworkPackets((packet) => {
+      if (packet.points.length < 2) return;
+      const particle: MapParticle = {
+        id: nextIdRef.current++,
+        path: packet.points,
+        color: NETWORK_PARTICLE_COLOR,
+        startedAt: Date.now(),
+      };
+      setParticles((prev) => [...prev.filter(isAlive), particle].slice(-MAX_MAP_PARTICLES));
+    });
+    return () => {
+      clearInterval(watchTimer);
+      clearInterval(pruneTimer);
+      unsubscribe();
+    };
+  }, []);
+
+  return <ParticleOverlay particles={particles} hollow />;
 }
 
 // --- Main component ---
@@ -585,6 +647,8 @@ export function MapView({
   }, []);
 
   const [showPackets, setShowPackets] = useState(false);
+  const networkAvailable = isNetworkAvailable(useNetworkStatus());
+  const [showNetworkTraffic, setShowNetworkTraffic] = useState(false);
   const [discoveryMode, setDiscoveryMode] = useState(false);
   const [discoveredKeys, setDiscoveredKeys] = useState<Set<string>>(new Set());
   const [particles, setParticles] = useState<MapParticle[]>([]);
@@ -1089,6 +1153,25 @@ export function MapView({
               <span className="text-[0.6875rem]">Discover nodes</span>
             </label>
           )}
+          {networkAvailable && (
+            <label
+              className="flex items-center gap-1.5 cursor-pointer"
+              title="Animate packets the rest of the network hears, not only those your radio does"
+            >
+              <input
+                type="checkbox"
+                checked={showNetworkTraffic}
+                onChange={(e) => setShowNetworkTraffic(e.target.checked)}
+                className="rounded border-border"
+              />
+              <span
+                className="w-2 h-2 rounded-full border"
+                style={{ borderColor: NETWORK_PARTICLE_COLOR }}
+                aria-hidden="true"
+              />
+              <span className="text-[0.6875rem]">Network traffic</span>
+            </label>
+          )}
         </div>
       </div>
 
@@ -1198,6 +1281,7 @@ export function MapView({
           })}
 
           {showPackets && <ParticleOverlay particles={particles} />}
+          {networkAvailable && showNetworkTraffic && <NetworkTrafficLayer />}
         </MapContainer>
       </div>
     </div>

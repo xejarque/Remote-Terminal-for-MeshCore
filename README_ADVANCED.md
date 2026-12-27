@@ -61,6 +61,15 @@ What each tab needs:
 | Bluetooth | A Bluetooth adapter. On macOS, allow Bluetooth for the terminal app that runs the server. In Docker (Linux hosts only) the container needs the host's BlueZ through D-Bus. |
 | WiFi / network | Scans one `/24` private network for ports 5000 and 4403, only when you press **Scan**. In Docker's bridge network, type your LAN (for example `192.168.1.0/24`) or the radio's IP. |
 
+## Network View
+
+See what the rest of the mesh heard: who received a packet and by which route, how far your own messages got, channel messages you missed, repeater coverage and alerts. It is off by default. There are two sources, and either one is enough:
+
+- **Analyzer** (Settings > Network View): any [CoreScope](https://github.com/Kpa-clawbot/CoreScope) instance; the default is the Catalan community's. No credentials, and it has history. While it is on, the messages you send are looked up automatically as they appear on screen (direct messages included), as is any packet you open, which tells whoever runs the analyzer which packets interest you.
+- **MQTT** (Community MQTT integration > Receive network observations): live only, from the moment you connect. The account you publish with is often write-only, so you may need separate read credentials from the broker's operator.
+
+Recovered channel messages are decrypted locally (channel keys are never sent) and marked as coming from the network. They do not trigger bots, integrations or notifications.
+
 ## Contact Loading Issues
 
 This section describes full management (`MESHCORE_KEEP_RADIO_STATE=false`). By default this fork does not reload the contacts of the radio.

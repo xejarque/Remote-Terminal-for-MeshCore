@@ -377,6 +377,19 @@ class AppSettingsRepository:
             )
 
     @staticmethod
+    async def get_network_view() -> str:
+        """Return the network-view settings as JSON ('' when unset)."""
+        async with db.readonly() as conn:
+            async with conn.execute("SELECT network_view FROM app_settings WHERE id = 1") as cursor:
+                row = await cursor.fetchone()
+        return (row["network_view"] or "") if row else ""
+
+    @staticmethod
+    async def set_network_view(value: str) -> None:
+        async with db.tx() as conn:
+            await conn.execute("UPDATE app_settings SET network_view = ? WHERE id = 1", (value,))
+
+    @staticmethod
     async def get_push_conversations() -> list[str]:
         """Return the global list of push-enabled conversation state keys.
 

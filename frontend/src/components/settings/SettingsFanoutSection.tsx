@@ -24,6 +24,7 @@ import {
 import { toast } from '../ui/sonner';
 import { cn } from '@/lib/utils';
 import { api } from '../../api';
+import { refreshNetworkStatus } from '../../stores/networkStore';
 import type { Channel, Contact, FanoutConfig, HealthStatus } from '../../types';
 
 const BotCodeEditor = lazy(() =>
@@ -1704,6 +1705,49 @@ function MqttCommunityConfigEditor({
           <code>{DEFAULT_COMMUNITY_PACKET_TOPIC_TEMPLATE}</code>
         </p>
       </div>
+
+      <Separator />
+
+      <div className="space-y-3">
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={!!config.subscribe_enabled}
+            onChange={(e) => onChange({ ...config, subscribe_enabled: e.target.checked })}
+            className="h-4 w-4 rounded border-border"
+          />
+          <span className="text-sm">Receive network observations</span>
+        </label>
+        <p className="text-[0.8125rem] text-muted-foreground">
+          Also listen to this broker to see which other observers heard each packet. Accounts used
+          for publishing are often write-only, so the broker may require a separate read account.
+        </p>
+        {!!config.subscribe_enabled && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="fanout-comm-subscribe-username">Read Username (optional)</Label>
+              <Input
+                id="fanout-comm-subscribe-username"
+                type="text"
+                autoComplete="off"
+                placeholder="Same as publishing"
+                value={(config.subscribe_username as string) || ''}
+                onChange={(e) => onChange({ ...config, subscribe_username: e.target.value })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="fanout-comm-subscribe-password">Read Password (optional)</Label>
+              <Input
+                id="fanout-comm-subscribe-password"
+                type="password"
+                autoComplete="new-password"
+                value={(config.subscribe_password as string) || ''}
+                onChange={(e) => onChange({ ...config, subscribe_password: e.target.value })}
+              />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -3034,6 +3078,8 @@ export function SettingsFanoutSection({
     try {
       const data = await api.getFanoutConfigs();
       setConfigs(data);
+      // Integrations can feed the network view
+      void refreshNetworkStatus();
     } catch (err) {
       console.error('Failed to load fanout configs:', err);
     }

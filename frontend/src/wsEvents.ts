@@ -1,4 +1,12 @@
-import type { Channel, Contact, HealthStatus, Message, MessagePath, RawPacket } from './types';
+import type {
+  Channel,
+  Contact,
+  HealthStatus,
+  LiveNetworkPacket,
+  Message,
+  MessagePath,
+  RawPacket,
+} from './types';
 
 export interface MessageAckedPayload {
   message_id: number;
@@ -38,6 +46,7 @@ export type KnownWsEvent =
   | { type: 'error'; data: ToastPayload }
   | { type: 'success'; data: ToastPayload }
   | { type: 'bbs_line'; data: { public_key: string; line: string } }
+  | { type: 'network_packet'; data: LiveNetworkPacket }
   | { type: 'pong'; data?: null };
 
 export interface UnknownWsEvent {
@@ -72,6 +81,7 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'error':
     case 'success':
     case 'bbs_line':
+    case 'network_packet':
       return {
         type: parsed.type,
         data: parsed.data,

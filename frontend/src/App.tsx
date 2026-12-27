@@ -731,6 +731,7 @@ export function App() {
     onClose: handleCloseChannelInfo,
     channels,
     onToggleFavorite: handleToggleFavorite,
+    onMessagesRecovered: handleVisibilityPolicyChanged,
   };
 
   // Connect to WebSocket

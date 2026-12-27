@@ -71,6 +71,7 @@ from app.routers import (
     firmware,
     health,
     messages,
+    network,
     packets,
     push,
     radio,
@@ -82,6 +83,8 @@ from app.routers import (
     ws,
 )
 from app.security import add_optional_basic_auth_middleware
+from app.services.network.alerts import network_monitor
+from app.services.network.live import live_traffic
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.services.radio_stats import start_radio_stats_sampling, stop_radio_stats_sampling
 from app.version_info import get_app_build_info
@@ -145,6 +148,8 @@ async def lifespan(app: FastAPI):
     except Exception:
         logger.exception("Failed to start fanout modules")
 
+    await network_monitor.start()
+
     startup_radio_task = asyncio.create_task(_startup_radio_connect_and_setup())
     app.state.startup_radio_task = startup_radio_task
 
@@ -157,6 +162,8 @@ async def lifespan(app: FastAPI):
             await startup_radio_task
         except asyncio.CancelledError:
             pass
+    await network_monitor.stop()
+    await live_traffic.stop()
     await fanout_manager.stop_all()
     await radio_manager.stop_connection_monitor()
     await stop_background_contact_reconciliation()
@@ -229,6 +236,7 @@ app.include_router(rooms.router, prefix="/api")
 app.include_router(channels.router, prefix="/api")
 app.include_router(messages.router, prefix="/api")
 app.include_router(packets.router, prefix="/api")
+app.include_router(network.router, prefix="/api")
 app.include_router(read_state.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
 app.include_router(statistics.router, prefix="/api")

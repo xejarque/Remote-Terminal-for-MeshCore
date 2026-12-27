@@ -34,6 +34,8 @@ import {
 import { isPublicChannelKey } from '../utils/publicChannel';
 import { getMapFocusHash } from '../utils/urlHash';
 import { handleKeyboardActivate } from '../utils/a11y';
+import { useNetworkStatus } from '../stores/networkStore';
+import { CommonRoutesSection } from './CommonRoutesSection';
 import { ContactAvatar } from './ContactAvatar';
 import { LppSensorRow, formatLppLabel } from './repeater/repeaterPaneShared';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet';
@@ -111,6 +113,7 @@ export function ContactInfoPane({
 
   const [analytics, setAnalytics] = useState<ContactAnalytics | null>(null);
   const [loading, setLoading] = useState(false);
+  const networkStatus = useNetworkStatus();
   const [telemetryLoading, setTelemetryLoading] = useState(false);
   const [telemetryHistory, setTelemetryHistory] = useState<TelemetryHistoryEntry[]>([]);
 
@@ -585,6 +588,10 @@ export function ContactInfoPane({
                   ))}
                 </div>
               </div>
+            )}
+
+            {networkStatus?.enabled && !contact.is_meshtastic && !isPrefixOnlyResolvedContact && (
+              <CommonRoutesSection key={contact.public_key} contact={contact} />
             )}
 
             {fromChannel && (

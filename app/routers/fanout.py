@@ -158,6 +158,9 @@ def _validate_mqtt_community_config(config: dict) -> None:
         )
     config["username"] = username
     config["password"] = password
+    config["subscribe_enabled"] = bool(config.get("subscribe_enabled", False))
+    config["subscribe_username"] = str(config.get("subscribe_username", "")).strip()
+    config["subscribe_password"] = str(config.get("subscribe_password", "")).strip()
 
     token_audience = str(config.get("token_audience", "")).strip()
     config["token_audience"] = token_audience

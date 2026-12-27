@@ -57,6 +57,7 @@ from app.services.messages import (
 from app.services.messages import (
     create_message_from_decrypted as _create_message_from_decrypted,
 )
+from app.services.network import observations
 from app.websocket import broadcast_error, broadcast_event
 
 logger = logging.getLogger(__name__)
@@ -348,6 +349,7 @@ async def process_raw_packet(
 
     # Compute packet hash once for threading into message broadcasts (used by bot fanout).
     pkt_hash = calculate_packet_hash(raw_bytes)
+    await observations.register_interest([pkt_hash])
 
     # Resolve regional flood-scope for transport-routed packets. The transport code
     # is a keyed MAC over the payload, so we recompute it for each known region name

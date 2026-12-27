@@ -10,6 +10,7 @@ from typing import Any
 
 from app.fanout.base import FanoutModule
 from app.fanout.community_mqtt import CommunityMqttPublisher, _format_raw_packet
+from app.fanout.network_subscriber import NetworkSubscriber
 
 logger = logging.getLogger(__name__)
 
@@ -79,12 +80,21 @@ class MqttCommunityModule(FanoutModule):
         super().__init__(config_id, config, name=name)
         self._publisher = CommunityMqttPublisher()
         self._publisher.set_integration_name(name or config_id)
+        self._subscriber = (
+            NetworkSubscriber(config, name=name or config_id)
+            if config.get("subscribe_enabled")
+            else None
+        )
 
     async def start(self) -> None:
         settings = _config_to_settings(self.config)
         await self._publisher.start(settings)
+        if self._subscriber:
+            await self._subscriber.start()
 
     async def stop(self) -> None:
+        if self._subscriber:
+            await self._subscriber.stop()
         await self._publisher.stop()
 
     async def on_message(self, data: dict) -> None:

@@ -315,6 +315,10 @@ class FanoutManager:
         self._restart_locks.clear()
         self._module_errors.clear()
 
+    def modules_of_type(self, cls: type) -> list:
+        """Return the running modules that are instances of ``cls``."""
+        return [module for module, _ in self._modules.values() if isinstance(module, cls)]
+
     def get_statuses(self) -> dict[str, dict[str, str | None]]:
         """Return status info for each active module."""
         from app.repository.fanout import _configs_cache

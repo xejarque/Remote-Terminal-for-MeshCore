@@ -191,6 +191,9 @@ async def reconcile_duplicate_message(
         existing_msg.outgoing,
     )
 
+    if existing_msg.from_network:
+        await MessageRepository.clear_from_network(existing_msg.id)
+
     if path is not None:
         paths = await MessageRepository.add_path(
             existing_msg.id, path, received_at, path_len, rssi=rssi, snr=snr
@@ -218,6 +221,25 @@ async def reconcile_duplicate_message(
 
     if packet_id is not None:
         await RawPacketRepository.mark_decrypted(packet_id, existing_msg.id)
+
+
+# A radio copy this close to a recovery is the same transmission still arriving
+_RECOVERY_RACE_SECONDS = 300
+
+
+async def _just_recovered(
+    conversation_key: str, text: str, sender_timestamp: int, received_at: int
+) -> Message | None:
+    """The stored row, if it was recovered from the network moments ago."""
+    existing = await MessageRepository.get_by_content(
+        msg_type="CHAN",
+        conversation_key=conversation_key,
+        text=text,
+        sender_timestamp=sender_timestamp,
+    )
+    if existing is None or not existing.from_network or existing.outgoing:
+        return None
+    return existing if abs(received_at - existing.received_at) <= _RECOVERY_RACE_SECONDS else None
 
 
 async def handle_duplicate_message(
@@ -311,6 +333,7 @@ async def create_message_from_decrypted(
     )
 
     if msg_id is None:
+        recovered = await _just_recovered(channel_key_normalized, text, timestamp, received)
         await handle_duplicate_message(
             packet_id=packet_id,
             msg_type="CHAN",
@@ -325,6 +348,16 @@ async def create_message_from_decrypted(
             snr=snr,
             broadcast_fn=broadcast_fn,
         )
+        if recovered and realtime:
+            # The network beat the radio to it: bots and notifications still apply
+            stored = await MessageRepository.get_by_id(recovered.id)
+            if stored:
+                broadcast_message(
+                    message=stored.model_copy(update={"channel_name": channel_name}),
+                    broadcast_fn=broadcast_fn,
+                    realtime=True,
+                    packet_hash=packet_hash,
+                )
         return None
 
     logger.info(

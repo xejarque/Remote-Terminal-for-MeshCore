@@ -24,6 +24,7 @@ import { SettingsRadioSection } from './settings/SettingsRadioSection';
 import { SettingsLocalSection } from './settings/SettingsLocalSection';
 import { SettingsRadioAppSection } from './settings/SettingsRadioAppSection';
 import { SettingsFanoutSection } from './settings/SettingsFanoutSection';
+import { SettingsNetworkSection } from './settings/SettingsNetworkSection';
 import { SettingsDatabaseSection } from './settings/SettingsDatabaseSection';
 import { SettingsStatisticsSection } from './settings/SettingsStatisticsSection';
 import { SettingsAboutSection } from './settings/SettingsAboutSection';
@@ -122,6 +123,7 @@ export function SettingsModal(props: SettingsModalProps) {
     local: false,
     'radio-app': false,
     fanout: false,
+    network: false,
     database: false,
     statistics: false,
     about: false,
@@ -327,6 +329,15 @@ export function SettingsModal(props: SettingsModalProps) {
               onHealthRefresh={onHealthRefresh}
               className={sectionContentClass}
             />
+          )}
+        </section>
+      )}
+
+      {shouldRenderSection('network') && (
+        <section className={sectionWrapperClass}>
+          {renderSectionHeader('network')}
+          {isSectionVisible('network') && (
+            <SettingsNetworkSection contacts={contacts} className={sectionContentClass} />
           )}
         </section>
       )}
