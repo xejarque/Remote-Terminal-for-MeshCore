@@ -57,6 +57,8 @@ export interface BbsTransport {
   /** Changes on disconnect or target selection, even if the same BBS is reselected. */
   readonly requestSession?: object;
   readonly singleReplyOnly?: boolean;
+  /** The link sends an unconfirmed line again itself, so the client does not ask a second time. */
+  readonly retransmits?: boolean;
   readonly mode: string;
   readonly status: BbsTransportStatus;
   connect(): Promise<void>;
@@ -66,6 +68,10 @@ export interface BbsTransport {
   onDisconnect?(cb: () => void): () => void;
   /** A line already written that the Companion then refused to transmit. */
   onSendRefused?(cb: (line: string, error: BbsSendRefusedError) => void): () => void;
+  /** A line still on its way: whoever awaits its reply waits again, at least `atLeastMs`. */
+  onStillSending?(cb: (line: string, atLeastMs: number) => void): () => void;
+  /** Nobody awaits the reply to this line any more: it is not retransmitted. */
+  cancelLine?(line: string): void;
 }
 
 interface MockPost {
@@ -794,8 +800,12 @@ export class MockTransport implements BbsTransport {
       case 'MAIL_SEND': {
         const target = (parts[2] ?? '').trim();
         const msg = parts.slice(3).join(':').trim();
+        const known = ['sysop', 'ea3zep', this.profile.nick.toLowerCase()].includes(target.toLowerCase()) ||
+          /^[0-9a-f]{12,64}$/i.test(target);
         if (!target || !msg) {
           this.emitReply(false, seq, '0/0', 'BAD_ARG');
+        } else if (!known) {
+          this.emitReply(false, seq, '0/0', 'NOT_FOUND');
         } else {
           const id = this.nextMailId++;
           this.mail.unshift({ id, unread: false, from: `To:${target}`, text: msg });
