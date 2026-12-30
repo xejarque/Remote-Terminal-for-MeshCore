@@ -3,10 +3,10 @@ import { useLang } from '../i18n';
 import { BbsCommunity, type ProfileField } from './core/community';
 import { useBbs, useWrite } from './session';
 import { Btn, Compose, Panel } from './ui';
+import { BIO_MAX } from './core/protocol';
 
 // Sizes the firmware stores (BbsTypes.h)
 const NICK_MAX = 16;
-const BIO_MAX = 64;
 
 /** The caller's profile on this BBS. */
 export function Profile() {
