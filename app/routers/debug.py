@@ -224,7 +224,9 @@ def _build_environment() -> DebugEnvironment:
     override = radio_runtime.connection_override
     connection = override or ConnectionConfig.from_settings(settings)
     return DebugEnvironment(
-        connection_source="saved" if override else "server",
+        connection_source=(
+            "browser" if connection.type == "browser" else "saved" if override else "server"
+        ),
         connection_type=connection.type,
         serial_port=connection.serial_port,
         serial_baudrate=settings.serial_baudrate,

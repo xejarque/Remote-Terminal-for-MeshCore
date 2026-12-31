@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { api } from '../api';
 import type {
   DiscoveredRadio,
@@ -9,6 +9,14 @@ import type {
   RadioScanResult,
   ScanKind,
 } from '../types';
+import {
+  browserRadioSupport,
+  connectBrowserRadio,
+  getBrowserRadioState,
+  stopBrowserRadio,
+  subscribeBrowserRadio,
+  type BrowserRadioSupport,
+} from '../utils/browserRadio';
 import { setSwitchingConnection } from '../utils/connectionSwitch';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
@@ -143,6 +151,68 @@ function RadioList({ result, scanning, busy, emptyText, onConnect }: RadioListPr
   );
 }
 
+const UNSUPPORTED_TEXT: Record<Exclude<BrowserRadioSupport, 'ok'>, string> = {
+  insecure:
+    'Browsers only allow Bluetooth over HTTPS or on localhost. Open RemoteTerm that way to use this.',
+  unsupported:
+    'This browser has no Web Bluetooth. Use Chrome or Edge, on a computer or an Android phone.',
+};
+
+/** The radio near the person using the app, lent to the server. */
+function BrowserRadio({ busy, onConnected }: { busy: boolean; onConnected: () => void }) {
+  const radio = useSyncExternalStore(subscribeBrowserRadio, getBrowserRadioState);
+  const support = browserRadioSupport();
+
+  if (support !== 'ok') {
+    return <p className="text-sm text-warning">{UNSUPPORTED_TEXT[support]}</p>;
+  }
+
+  const choose = async () => {
+    setSwitchingConnection(true);
+    try {
+      if (await connectBrowserRadio()) onConnected();
+    } finally {
+      setSwitchingConnection(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-muted-foreground">
+        Keep this tab open: the server only has the radio while it is. If the tab goes away, the
+        server waits two minutes and returns to its own radio. Everyone using this server shares it.
+      </p>
+      {radio.phase !== 'idle' && (
+        <p className="text-sm" role="status">
+          {radio.phase === 'active' && `Lending ${radio.name} to the server.`}
+          {radio.phase === 'connecting' && `Connecting to ${radio.name}...`}
+          {radio.phase === 'waiting' && `Lost ${radio.name}. Trying to get it back...`}
+        </p>
+      )}
+      {radio.error && (
+        <p className="text-sm text-destructive" role="alert">
+          {radio.error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={busy || radio.phase === 'connecting'}
+          onClick={choose}
+        >
+          Choose a radio
+        </Button>
+        {radio.phase !== 'idle' && (
+          <Button type="button" variant="outline" onClick={stopBrowserRadio}>
+            Stop using it
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function ConnectionDialog({ open, onOpenChange, health }: ConnectionDialogProps) {
   const [tab, setTab] = useState<ScanKind>('usb');
   const [connection, setConnection] = useState<RadioConnection | null>(null);
@@ -152,6 +222,7 @@ export function ConnectionDialog({ open, onOpenChange, health }: ConnectionDialo
   const [step, setStep] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [blePin, setBlePin] = useState('');
+  const [bleSide, setBleSide] = useState<'server' | 'browser'>('server');
   const [host, setHost] = useState('');
   const [port, setPort] = useState('5000');
   const [subnet, setSubnet] = useState('');
@@ -172,7 +243,9 @@ export function ConnectionDialog({ open, onOpenChange, health }: ConnectionDialo
     if (!open) return;
     setError(null);
     setScans({});
-    setTab('usb');
+    const lending = getBrowserRadioState().phase !== 'idle';
+    setTab(lending ? 'ble' : 'usb');
+    setBleSide(lending ? 'browser' : 'server');
     void scan('usb');
     api
       .getRadioConnection()
@@ -264,7 +337,8 @@ export function ConnectionDialog({ open, onOpenChange, health }: ConnectionDialo
         <DialogHeader>
           <DialogTitle>Connect to a radio</DialogTitle>
           <DialogDescription>
-            Radios are searched from the computer running the server, not from this browser.
+            Radios are searched from the computer running the server, unless you choose this
+            browser&apos;s Bluetooth.
           </DialogDescription>
         </DialogHeader>
 
@@ -326,40 +400,64 @@ export function ConnectionDialog({ open, onOpenChange, health }: ConnectionDialo
           </TabsContent>
 
           <TabsContent value="ble" className="space-y-3">
-            {connection?.system_pairing ? (
-              <p className="text-xs text-muted-foreground">
-                The first time, macOS asks for the PIN in its own window on the server computer. It
-                can take more than a minute to appear.
-              </p>
+            <div className="flex gap-2" role="group" aria-label="Whose Bluetooth">
+              {(['server', 'browser'] as const).map((side) => (
+                <Button
+                  key={side}
+                  type="button"
+                  size="sm"
+                  variant={bleSide === side ? 'default' : 'outline'}
+                  aria-pressed={bleSide === side}
+                  onClick={() => {
+                    setBleSide(side);
+                    // The dialog can open on the browser's side, with nothing searched.
+                    if (side === 'server' && !scans.ble && !scanning.ble) void scan('ble');
+                  }}
+                >
+                  {side === 'server' ? "The server's" : "This browser's"}
+                </Button>
+              ))}
+            </div>
+            {bleSide === 'browser' ? (
+              <BrowserRadio busy={busy} onConnected={() => onOpenChange(false)} />
             ) : (
-              <div className="space-y-1">
-                <Label htmlFor="connection-ble-pin">Pairing PIN</Label>
-                <Input
-                  id="connection-ble-pin"
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  placeholder={connection?.has_ble_pin ? 'Saved for the current radio' : ''}
-                  value={blePin}
-                  onChange={(e) => setBlePin(e.target.value)}
+              <>
+                {connection?.system_pairing ? (
+                  <p className="text-xs text-muted-foreground">
+                    The first time, macOS asks for the PIN in its own window on the server computer.
+                    It can take more than a minute to appear.
+                  </p>
+                ) : (
+                  <div className="space-y-1">
+                    <Label htmlFor="connection-ble-pin">Pairing PIN</Label>
+                    <Input
+                      id="connection-ble-pin"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      placeholder={connection?.has_ble_pin ? 'Saved for the current radio' : ''}
+                      value={blePin}
+                      onChange={(e) => setBlePin(e.target.value)}
+                    />
+                  </div>
+                )}
+                <RadioList
+                  result={scans.ble}
+                  scanning={!!scanning.ble}
+                  busy={busy}
+                  emptyText="No Bluetooth radios found. A radio already paired to another app is not listed."
+                  onConnect={(radio) => connect(toRequest(radio, blePin))}
                 />
-              </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={scanning.ble}
+                  onClick={() => scan('ble')}
+                >
+                  Search again
+                </Button>
+              </>
             )}
-            <RadioList
-              result={scans.ble}
-              scanning={!!scanning.ble}
-              busy={busy}
-              emptyText="No Bluetooth radios found. A radio already paired to another app is not listed."
-              onConnect={(radio) => connect(toRequest(radio, blePin))}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              disabled={scanning.ble}
-              onClick={() => scan('ble')}
-            >
-              Search again
-            </Button>
           </TabsContent>
 
           <TabsContent value="tcp" className="space-y-3">

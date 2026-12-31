@@ -6,25 +6,26 @@ import logging
 import platform
 import socket
 from typing import Literal
+from urllib.parse import urlsplit
 
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field, model_validator
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
+from app.browser_link import BrowserProtocol
 from app.connection import ConnectionConfig, ConnectionType, RadioProtocol, save_connection
-from app.services import radio_discovery
+from app.services import browser_radio, radio_discovery
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.websocket import broadcast_health
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/radio", tags=["radio"])
 
-_switch_lock = asyncio.Lock()
-
 ConnectProgress = Literal["searching", "connecting", "pairing", "syncing"]
 
 
 class ConnectionRequest(BaseModel):
-    type: ConnectionType
+    # A browser's radio is not chosen here: the browser brings it over its own socket.
+    type: Literal["serial", "tcp", "ble"]
     serial_port: str = Field(default="", description="Empty means auto-detect")
     tcp_host: str = ""
     tcp_port: int = Field(default=5000, ge=1, le=65535)
@@ -45,8 +46,9 @@ class ConnectionRequest(BaseModel):
 
 
 class ConnectionResponse(BaseModel):
-    source: Literal["server", "saved"] = Field(
-        description="'server' uses the MESHCORE_* variables; 'saved' was chosen in the UI"
+    source: Literal["server", "saved", "browser"] = Field(
+        description="'server' uses the MESHCORE_* variables; 'saved' was chosen in the UI; "
+        "'browser' is a radio held by a web browser"
     )
     type: ConnectionType
     serial_port: str
@@ -106,8 +108,13 @@ def _progress() -> ConnectProgress | None:
 
 def _current_connection() -> ConnectionResponse:
     config = radio_manager.connection_config
+    source: Literal["server", "saved", "browser"] = "server"
+    if config.type == "browser":
+        source = "browser"
+    elif radio_manager.connection_override:
+        source = "saved"
     return ConnectionResponse(
-        source="saved" if radio_manager.connection_override else "server",
+        source=source,
         type=config.type,
         serial_port=config.serial_port,
         tcp_host=config.tcp_host,
@@ -124,7 +131,8 @@ async def _switch(config: ConnectionConfig | None) -> ConnectionChangeResponse:
     """Save ``config``, drop the current link and dial the new one."""
     # An earlier attempt may still be waiting on a radio that will not answer.
     radio_manager.abort_connect()
-    async with _switch_lock:
+    async with browser_radio.switch_lock:
+        await browser_radio.release("Another radio was chosen")
         await save_connection(config)
         await radio_manager.set_connection_override(config)
         radio_manager.resume_connection()
@@ -205,3 +213,85 @@ async def discover_radios(request: DiscoverRequest) -> radio_discovery.Discovery
         return await radio_discovery.scan_network_radios(request.subnet, info)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class BrowserHello(BaseModel):
+    """The first message of a browser that brings its radio."""
+
+    type: Literal["hello"]
+    protocol: BrowserProtocol
+    name: str = Field(default="radio", max_length=100)
+    session: str = Field(
+        min_length=1, max_length=64, description="Kept while the browser holds one radio"
+    )
+
+
+class BrowserStop(BaseModel):
+    session: str = Field(min_length=1, max_length=64)
+
+
+HELLO_TIMEOUT_SECONDS = 10.0
+
+
+def _same_origin(websocket: WebSocket) -> bool:
+    """Whether the page opening the socket is one this server served.
+
+    Without this, any web page its user visits could pose as their radio. Only
+    host names are compared, so a proxy changing ports does not get in the way.
+    """
+    origin = websocket.headers.get("origin")
+    if not origin:
+        return True  # Not a browser.
+    hosts = [websocket.headers.get("host", "")]
+    hosts += websocket.headers.get("x-forwarded-host", "").split(",")
+    names = {urlsplit(f"//{host.strip()}").hostname for host in hosts if host.strip()}
+    return urlsplit(origin).hostname in names
+
+
+@router.websocket("/connection/browser")
+async def browser_radio_socket(websocket: WebSocket) -> None:
+    """Use the radio a browser holds over Web Bluetooth.
+
+    The browser sends ``hello``, then one binary message per frame from the radio
+    and receives one per frame for it. A dropped socket is waited for; a session
+    that was stopped or replaced is refused when it comes back.
+    """
+    await websocket.accept()
+    if not _same_origin(websocket):
+        await websocket.close(code=4003, reason="Open RemoteTerm from its own address")
+        return
+    try:
+        hello = BrowserHello.model_validate(
+            await asyncio.wait_for(websocket.receive_json(), HELLO_TIMEOUT_SECONDS)
+        )
+    except WebSocketDisconnect:
+        return
+    except (TimeoutError, ValueError, KeyError, ValidationError):
+        await websocket.close(code=1002, reason="Expected a hello message")
+        return
+
+    if not browser_radio.may_attach(hello.session):
+        await websocket.close(code=browser_radio.RELEASED_CODE, reason="Another radio was chosen")
+        return
+    link = await browser_radio.attach(websocket, hello.protocol, hello.name, hello.session)
+    browser_radio.start_connect(link)
+    try:
+        while True:
+            message = await websocket.receive()
+            if message["type"] == "websocket.disconnect":
+                break
+            if message.get("bytes") is not None:
+                link.feed(message["bytes"])
+    except (WebSocketDisconnect, RuntimeError):
+        pass  # Closed from this side while reading.
+    finally:
+        browser_radio.detach(link)
+
+
+@router.post("/connection/browser/stop", status_code=204)
+async def stop_browser_radio(request: BrowserStop) -> None:
+    """Stop using a browser's radio and return to the server's at once.
+
+    Separate from the socket, which is down while the browser looks for its radio.
+    """
+    await browser_radio.stop(request.session)

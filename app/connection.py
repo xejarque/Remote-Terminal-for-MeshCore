@@ -11,7 +11,8 @@ from typing import Any, Literal
 
 logger = logging.getLogger(__name__)
 
-ConnectionType = Literal["serial", "tcp", "ble"]
+# "browser" is a radio held by a web browser; it is never saved.
+ConnectionType = Literal["serial", "tcp", "ble", "browser"]
 RadioProtocol = Literal["auto", "meshcore", "meshtastic"]
 
 

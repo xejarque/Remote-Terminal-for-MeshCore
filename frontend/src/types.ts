@@ -107,8 +107,9 @@ export type RadioProtocol = 'auto' | 'meshcore' | 'meshtastic';
 export type ScanKind = 'usb' | 'ble' | 'tcp';
 
 export interface RadioConnection {
-  source: 'server' | 'saved';
-  type: ConnectionType;
+  source: 'server' | 'saved' | 'browser';
+  /** 'browser' is a radio held by a web browser over its own Bluetooth. */
+  type: ConnectionType | 'browser';
   serial_port: string;
   tcp_host: string;
   tcp_port: number;

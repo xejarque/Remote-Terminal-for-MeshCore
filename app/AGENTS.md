@@ -265,6 +265,7 @@ Web Push is a standalone subsystem in `app/push/`, separate from the fanout modu
 - `POST /radio/reboot`
 - `POST /radio/reconnect`
 - `GET|PUT|DELETE /radio/connection` — connection in use; `PUT` switches radio and saves the choice (overrides `MESHCORE_*`), `DELETE` forgets it. The BLE PIN is never returned
+- `WS /radio/connection/browser` — a browser lends its Web Bluetooth radio: `hello` (with a session id; stopped or replaced sessions are refused, `POST /radio/connection/browser/stop` releases one), then one binary message per BLE frame each way. Connection type `browser` is never saved; after a drop the server waits `GRACE_SECONDS` and returns to the saved/configured radio. Code: `browser_link.py`, `services/browser_radio.py`
 - `POST /radio/connection/scan` — find radios over `usb`, `ble` (subprocess, `services/ble_scan.py`) or `tcp` (one private `/24`). Code: `routers/connection.py`, `services/radio_discovery.py`, `connection.py`; read the target from `radio_manager.connection_config`, not from `settings`
 
 ### Contacts

@@ -46,7 +46,7 @@ The Radio Settings config export/import feature uses these endpoints. When expor
 
 **Reconnect** in the status bar (or **Settings → Radio → Change connection**) lists the radios the server can reach and switches to the one you pick, without a restart.
 
-- Radios are searched from the machine running the server, not from the browser.
+- Radios are searched from the machine running the server, not from the browser. The Bluetooth tab can also use the browser's own radio (below).
 - The choice is saved in the database and takes priority over `MESHCORE_SERIAL_PORT`, `MESHCORE_TCP_HOST` and `MESHCORE_BLE_ADDRESS`. **Forget this choice** returns to them.
 - Messages and contacts live in one database, so history from different radios is shown together.
 - A network radio chosen here must be on a private network. For any other, use `MESHCORE_TCP_HOST`.
@@ -60,6 +60,16 @@ What each tab needs:
 | USB | A serial device visible to the server. In Docker, pass it through with `devices:`. |
 | Bluetooth | A Bluetooth adapter. On macOS, allow Bluetooth for the terminal app that runs the server. In Docker (Linux hosts only) the container needs the host's BlueZ through D-Bus. |
 | WiFi / network | Scans one `/24` private network for ports 5000 and 4403, only when you press **Scan**. In Docker's bridge network, type your LAN (for example `192.168.1.0/24`) or the radio's IP. |
+
+### The browser's Bluetooth
+
+**Bluetooth → This browser's** lends the server a radio that is near you instead of near it. The browser relays the frames; everything else still happens on the server.
+
+- Needs Chrome or Edge (computer or Android), with the app opened over [HTTPS](#https) or on `localhost`. Firefox, Safari and iOS browsers on WebKit have no Web Bluetooth.
+- The radio is there only while the tab is open. If the tab, the phone or the link goes away, the server waits two minutes and then returns to its own radio. **Stop using it** returns at once. A browser that lost its link does not take over again once another radio was chosen.
+- The choice is not saved, and after reloading the page you have to choose the radio again.
+- There is still one radio per server: everyone using it sees the borrowed one.
+- Behind a reverse proxy, forward WebSockets and keep the `Host` header (or set `X-Forwarded-Host`); the socket is refused to pages from another host.
 
 ## Network View
 

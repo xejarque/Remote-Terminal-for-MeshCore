@@ -162,6 +162,13 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(request),
     }),
+  stopBrowserRadio: (session: string) =>
+    fetchJson<void>('/radio/connection/browser/stop', {
+      method: 'POST',
+      body: JSON.stringify({ session }),
+      // Sent even if the page is on its way out.
+      keepalive: true,
+    }),
   resetRadioConnection: () =>
     fetchJson<RadioConnectionChange>('/radio/connection', { method: 'DELETE' }),
   scanForRadios: (kind: ScanKind, subnet?: string) =>
