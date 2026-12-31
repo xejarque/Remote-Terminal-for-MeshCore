@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../api';
 import { ConnectionDialog } from '../components/ConnectionDialog';
+import * as browserRadio from '../utils/browserRadio';
 import type { DiscoveredRadio, RadioConnection, ScanKind } from '../types';
 
 const connection: RadioConnection = {
@@ -28,6 +29,12 @@ const usbRadio: DiscoveredRadio = {
   ble_address: '',
   rssi: null,
   current: false,
+};
+
+const lending: browserRadio.BrowserRadioState = {
+  phase: 'active',
+  name: 'MeshCore-Test',
+  error: null,
 };
 
 describe('ConnectionDialog', () => {
@@ -110,5 +117,24 @@ describe('ConnectionDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Scan' }));
     expect(api.scanForRadios).toHaveBeenCalledWith('tcp', '');
+  });
+
+  it('offers the browser Bluetooth and says why it cannot be used here', async () => {
+    renderDialog();
+    await userEvent.click(screen.getByRole('tab', { name: 'Bluetooth' }));
+
+    await userEvent.click(screen.getByRole('button', { name: "This browser's" }));
+
+    expect(screen.getByText(/has no Web Bluetooth/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Choose a radio' })).not.toBeInTheDocument();
+  });
+
+  it('searches from the server when its Bluetooth is picked before any search', async () => {
+    vi.spyOn(browserRadio, 'getBrowserRadioState').mockReturnValue(lending);
+    renderDialog();
+
+    await userEvent.click(await screen.findByRole('button', { name: "The server's" }));
+
+    expect(api.scanForRadios).toHaveBeenCalledWith('ble', undefined);
   });
 });

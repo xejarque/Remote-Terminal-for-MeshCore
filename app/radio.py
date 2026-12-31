@@ -12,6 +12,7 @@ from meshcore import MeshCore
 from serial.serialutil import SerialException
 
 from app.ble_pairing import FIND_TIMEOUT_SECONDS, PAIRING_TIMEOUT_SECONDS, wait_for_pairing
+from app.browser_link import BrowserConnection, BrowserTransport, current_link
 from app.config import settings
 from app.connection import ConnectionConfig
 from app.firmware_profile import FirmwareKind, detect_firmware_kind, firmware_capabilities
@@ -690,7 +691,9 @@ class RadioManager:
             await self.disconnect()
 
         config = self.connection_config
-        if config.protocol == "meshtastic" or (
+        if config.type == "browser":
+            await self._connect_browser()
+        elif config.protocol == "meshtastic" or (
             config.protocol == "auto"
             and config.type == "tcp"
             and config.tcp_port == MESHTASTIC_TCP_PORT
@@ -846,6 +849,35 @@ class RadioManager:
         self._setup_complete = False
         logger.debug("BLE connection established")
 
+    async def _connect_browser(self) -> None:
+        """Connect to the radio a browser holds over Web Bluetooth."""
+        link = current_link()
+        if link is None:
+            raise RuntimeError("No browser is holding a radio.")
+        if link.protocol == "meshtastic":
+            await self._adopt_meshtacore(
+                MeshtacoreRadio(BrowserTransport(link)), link.connection_info
+            )
+            return
+
+        connection = BrowserConnection(link)
+        # Typed for the library's own links; any with their methods works.
+        mc = MeshCore(connection)  # pyright: ignore[reportArgumentType]
+        connection.set_disconnect_callback(mc.connection_manager.handle_disconnect)
+        try:
+            answered = await mc.connect()
+        except BaseException:
+            await mc.disconnect()
+            raise
+        if answered is None:
+            await mc.disconnect()
+            raise RuntimeError("The radio did not answer.")
+        self._meshcore = mc
+        self._connection_info = link.connection_info
+        self._last_connected = True
+        self._setup_complete = False
+        logger.debug("Browser radio connection established")
+
     async def disconnect(self) -> None:
         """Disconnect from the radio."""
         from app.radio_sync import stop_background_contact_reconciliation
@@ -898,6 +930,11 @@ class RadioManager:
             if self.is_connected:
                 logger.debug("Already connected after acquiring lock, skipping reconnect")
                 return True
+
+            if self.connection_config.type == "browser" and current_link() is None:
+                # Only the browser can bring it back; there is nothing to dial.
+                self.last_connect_error = "Waiting for the browser that holds the radio."
+                return False
 
             logger.info("Attempting to reconnect to radio...")
 

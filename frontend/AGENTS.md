@@ -80,6 +80,7 @@ frontend/src/
 │   └── ...
 ├── utils/
 │   ├── urlHash.ts              # Hash parsing and encoding
+│   ├── browserRadio.ts         # Lend this browser's Web Bluetooth radio to the server
 │   ├── conversationState.ts    # State keys, in-memory + localStorage helpers
 │   ├── messageParser.ts        # Message text → rendered segments
 │   ├── pathUtils.ts            # Distance/validation helpers for paths + map
