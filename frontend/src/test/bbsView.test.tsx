@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { publishBbsLine } from '../firmware/bbs/bus';
 import { BbsView } from '../firmware/bbs/BbsView';
-import { mailTextMax, postTextMax } from '../firmware/bbs/core/protocol';
+import { mailTextMax, ROOM_TEXT_MAX } from '../firmware/bbs/core/protocol';
 import { bbsErrorText } from '../firmware/bbs/errors';
 import { textBudget } from '../firmware/bbs/ui';
 import { bbsApi } from '../firmware/bbs/transport';
@@ -19,7 +19,8 @@ const contacts = [
 ];
 
 const HELLO = 'v=1;acc=open;mail=2;turn=0;b=1;n=Montjuic;m=Hola';
-type Reply = string | { refused: string };
+/** `header` is the "<page>/<total>" field, or "<first>/<total items>" of a list asked by item. */
+type Reply = string | { refused: string } | { header: string; payload: string };
 
 /** Answer each line the way a BBS node would, over the "WebSocket". */
 function fakeBbs(replies: Record<string, Reply | (() => Reply)> = {}) {
@@ -32,7 +33,9 @@ function fakeBbs(replies: Record<string, Reply | (() => Reply)> = {}) {
     const text =
       typeof reply === 'string'
         ? `@B1:OK:${seq}:1/1:${reply}`
-        : `@B1:ERR:${seq}:0/0:${reply.refused}`;
+        : 'refused' in reply
+          ? `@B1:ERR:${seq}:0/0:${reply.refused}`
+          : `@B1:OK:${seq}:${reply.header}:${reply.payload}`;
     queueMicrotask(() => publishBbsLine({ public_key: publicKey, line: text }));
     return { status: 'sent' };
   });
@@ -74,10 +77,10 @@ describe('BBS view', () => {
     const send = fakeBbs();
     connect();
     expect(await screen.findByText('Hola')).toBeInTheDocument();
-    expect(send).toHaveBeenCalledWith(KEY, 's', '@B1:HELLO:1001');
+    expect(send).toHaveBeenCalledWith(KEY, 's', '@B1:HELLO:1001:full');
     expect(await boardRow()).toHaveTextContent('3 mensajes');
-    expect(send).toHaveBeenCalledWith(KEY, 's', '@B1:LIST:1002:boards:1');
-    await waitFor(() => expect(lines(send).slice(2)).toEqual(['LIST:bulletins:1', 'NODE']));
+    expect(send).toHaveBeenCalledWith(KEY, 's', '@B1:LIST:1002:boards:1:full');
+    await waitFor(() => expect(lines(send).slice(2)).toEqual(['LIST:bulletins:1:full', 'NODE']));
   });
 
   it('asks for the password when a private BBS refuses the greeting', async () => {
@@ -95,7 +98,7 @@ describe('BBS view', () => {
     });
     fireEvent.click(button('Iniciar sesión'));
     expect(await screen.findByText('Hola')).toBeInTheDocument();
-    expect(lines(send).slice(0, 3)).toEqual(['HELLO', 'PASS:radio', 'HELLO']);
+    expect(lines(send).slice(0, 3)).toEqual(['HELLO:full', 'PASS:radio', 'HELLO:full']);
   });
 
   it('writes a post apart from the list and reads the board again', async () => {
@@ -127,7 +130,7 @@ describe('BBS view', () => {
   });
 
   it('keeps what was read when coming back to it', async () => {
-    const send = fakeBbs({ 'LIST:users:1': 'anna:-' });
+    const send = fakeBbs({ 'LIST:users:1:full': 'anna:-' });
     connect();
     await boardRow();
     fireEvent.click(button(/Directorio/));
@@ -135,7 +138,7 @@ describe('BBS view', () => {
     fireEvent.click(button('Volver'));
     fireEvent.click(button(/Directorio/));
     expect(screen.getByText('@anna')).toBeInTheDocument();
-    expect(lines(send).filter((line) => line === 'LIST:users:1')).toHaveLength(1);
+    expect(lines(send).filter((line) => line === 'LIST:users:1:full')).toHaveLength(1);
   });
 
   it('shows a refusal in its panel, with a way to try again', async () => {
@@ -170,7 +173,7 @@ describe('BBS view', () => {
   it('moves a chess piece by picking its squares', async () => {
     const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
     const send = fakeBbs({
-      'LIST:games:1': 'c7*anna:0',
+      'LIST:games:1:full': 'c7*anna:0',
       GAME_STATE: `c;7;0;w;-;${start}`,
       GAME_MOVE: 'c;7;0;b;e2e4;rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
     });
@@ -196,6 +199,37 @@ describe('BBS view', () => {
     expect(button('Escribir correo')).toBeInTheDocument();
   });
 
+  it('counts each message against what the node keeps', async () => {
+    fakeBbs({ READ: '3@Anna:suyo', 'LIST:wall:1:full': { header: '1/0', payload: '' } });
+    connect();
+    fireEvent.click(await boardRow());
+    fireEvent.click(await screen.findByRole('button', { name: 'Nuevo mensaje' }));
+    expect(screen.getByText('0/139')).toBeInTheDocument();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    fireEvent.click(button(/Muro/));
+    fireEvent.click(await screen.findByRole('button', { name: 'Firmar en el muro' }));
+    expect(screen.getByText('0/136')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Mensaje'), { target: { value: 'ñ'.repeat(69) } });
+    expect(screen.getByText('138/136')).toHaveClass('bbs-err');
+    expect(button('Enviar')).toBeDisabled();
+  });
+
+  it('asks the wall for what follows the messages it has shown', async () => {
+    const send = fakeBbs({
+      'LIST:wall:1:full': { header: '1/3', payload: '3@Anna:tercero|2@Anna:segundo' },
+      'LIST:wall:3:full': { header: '3/3', payload: '1@Anna:primero' },
+    });
+    connect();
+    await boardRow();
+    fireEvent.click(button(/Muro/));
+    expect(await screen.findByText('tercero')).toBeInTheDocument();
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    fireEvent.click(button('Página siguiente'));
+    expect(await screen.findByText('primero')).toBeInTheDocument();
+    expect(screen.getByText('2 / 2')).toBeInTheDocument();
+    expect(lines(send)).toContain('LIST:wall:3:full');
+  });
+
   it('drops a call that was hung up', async () => {
     vi.spyOn(bbsApi, 'send').mockResolvedValue({ status: 'sent' });
     connect();
@@ -206,13 +240,11 @@ describe('BBS view', () => {
 
 describe('BBS texts', () => {
   it('leaves room for the command in the radio message', () => {
-    expect(textBudget('POST:1:', 128)).toBe(128);
-    expect(textBudget(`MAIL_SEND:${'x'.repeat(31)}:`, 128)).toBeLessThan(128);
+    expect(textBudget('ROOM_POST', ROOM_TEXT_MAX)).toBe(ROOM_TEXT_MAX);
     // What the screen accepts, the client sends.
     for (const to of ['anna', 'x'.repeat(31)]) {
-      expect(textBudget(`MAIL_SEND:${to}:`, 128)).toBe(mailTextMax(to));
+      expect(textBudget(`MAIL_SEND:${to}:`, 154)).toBe(mailTextMax(to));
     }
-    expect(textBudget('POST:12:', 128)).toBe(postTextMax(12));
   });
 
   it('does not invite to repeat a write without confirmation', () => {

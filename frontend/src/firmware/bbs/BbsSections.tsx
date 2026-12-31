@@ -17,13 +17,10 @@ import {
   Row,
   TextField,
   WritePanel,
-  textBudget,
   utf8Length,
 } from './ui';
+import { mailTextMax, postTextMax, WALL_TEXT_MAX } from './core/protocol';
 
-// Sizes the firmware stores (BbsTypes.h)
-const POST_MAX = 128;
-const WALL_MAX = 100;
 const RECIPIENT_MAX = 31;
 
 function Post({ post, onDelete }: { post: BbsPostItem; onDelete?: () => void }) {
@@ -72,7 +69,7 @@ export function Board({ screen }: { screen: Screen }) {
     <>
       <WritePanel
         title={t('bbsNewPost')}
-        maxBytes={textBudget(`POST:${id}:`, POST_MAX)}
+        maxBytes={postTextMax(id)}
         onSend={async (text) => {
           const sent = await write(() => client.postBoard(id, text));
           if (sent) {
@@ -294,7 +291,7 @@ export function MailNew({ screen }: { screen: Screen }) {
         lines={4}
         autoFocus={!!screen.id}
         disabled={!recipient || invalid}
-        maxBytes={textBudget(`MAIL_SEND:${recipient}:`, POST_MAX)}
+        maxBytes={mailTextMax(recipient)}
         onSend={async (text) => {
           const sent = await write(() => client.sendMail(recipient, text));
           if (sent) {
@@ -407,7 +404,7 @@ export function Wall() {
     <>
       <WritePanel
         title={t('bbsSignWall')}
-        maxBytes={textBudget('WALL_POST', WALL_MAX)}
+        maxBytes={WALL_TEXT_MAX}
         onSend={async (text) => {
           const sent = await write(() => community.postWall(text));
           if (sent) {
